@@ -1,4 +1,6 @@
 # 気象病チェッカー
+
+**APP-040** ｜ [Session Deck 全体台帳](https://github.com/moyashimisosoup/session-deck/blob/main/docs/APP_PORTFOLIO.md)
 日々の体調と過去の気象データを照合し、個人の傾向を振り返るWebアプリ。
 
 App Factory Issue #56（Public生成済み）。初期UIは開発用デモで、実際の健康情報の保存・送信は行わない。診断や発症予測をするものではない。
