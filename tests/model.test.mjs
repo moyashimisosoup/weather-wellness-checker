@@ -1,0 +1,8 @@
+import test from "node:test";import assert from "node:assert/strict";import {toggleSymptom,normalizeTag,makeRecord,summarize,filterRecords} from "../src/model.mjs";
+const make=(selected,opts={})=>makeRecord({id:"x",observed:"2026-12-11T08:00:00+09:00",recorded:"2026-12-11T00:00:00Z",updated:"2026-12-11T00:00:00Z",entryType:"scheduled",selected,severity:2,factors:[],memo:"",...opts});
+test("explicit none and exclusive symptoms",()=>{assert.deepEqual(toggleSymptom([], "症状なし"),["症状なし"]);assert.deepEqual(toggleSymptom(["症状なし"],"頭痛"),["頭痛"]);assert.deepEqual(toggleSymptom(["頭痛","めまい"],"症状なし"),["症状なし"]);assert.deepEqual(toggleSymptom(["症状なし"],"症状なし"),[])});
+test("unrecorded, none, null severity",()=>{assert.throws(()=>make([]));assert.throws(()=>make(["頭痛","症状なし"]));assert.equal(make(["症状なし"]).condition.severity,null);assert.equal(make(["頭痛"],{severity:null}).condition.severity,null);assert.equal(make(["頭痛"]).condition.severity,2)});
+test("tag normalization and deduplication",()=>{assert.equal(normalizeTag(" 寝不足 "),"睡眠不足");assert.equal(normalizeTag("生理"),"生理");assert.deepEqual(make(["頭痛"],{factors:["生理","生理"]}).condition.factors,["生理"])});
+test("invalid datetime and entry type",()=>{assert.throws(()=>make(["頭痛"],{observed:""}));assert.throws(()=>make(["頭痛"],{entryType:"bad"}))});
+test("summary counts only observed records",()=>{assert.equal(summarize([]).days,0);const s=summarize([make(["症状なし"]),make(["頭痛"])]);assert.equal(s.total,2);assert.equal(s.days,1);assert.equal(s.yes,1)});
+test("filters distinguish none and memo",()=>{const rows=[make(["症状なし"]),make(["頭痛"],{memo:"sample"})];assert.equal(filterRecords(rows,"none").length,1);assert.equal(filterRecords(rows,"yes").length,1);assert.equal(filterRecords(rows,"memo").length,1)});
