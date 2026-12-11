@@ -1,0 +1,328 @@
+{
+  "version": "1.0",
+  "palette": {
+    "b": "#507C9D",
+    "d": "#233F55",
+    "c": "#ED897C",
+    "w": "#FFFEFA",
+    "l": "#92B5CE",
+    "y": "#E8B461"
+  },
+  "assets": [
+    {
+      "id": "app-g",
+      "label": "アプリ",
+      "category": "brand",
+      "file": "assets/icon-g.png",
+      "grid": 48,
+      "format": "png",
+      "transparent": false
+    },
+    {
+      "id": "record",
+      "label": "記録・編集",
+      "category": "navigation",
+      "file": "assets/icons/record.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "history",
+      "label": "履歴",
+      "category": "navigation",
+      "file": "assets/icons/history.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "analysis",
+      "label": "分析",
+      "category": "navigation",
+      "file": "assets/icons/analysis.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "settings",
+      "label": "設定",
+      "category": "navigation",
+      "file": "assets/icons/settings.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "symptom-none",
+      "label": "症状なし",
+      "category": "symptom",
+      "file": "assets/icons/symptom-none.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "symptom-headache",
+      "label": "頭痛",
+      "category": "symptom",
+      "file": "assets/icons/symptom-headache.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "symptom-dizzy",
+      "label": "めまい",
+      "category": "symptom",
+      "file": "assets/icons/symptom-dizzy.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "symptom-nausea",
+      "label": "吐き気",
+      "category": "symptom",
+      "file": "assets/icons/symptom-nausea.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "symptom-malaise",
+      "label": "だるさ・疲労",
+      "category": "symptom",
+      "file": "assets/icons/symptom-malaise.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "symptom-sleepy",
+      "label": "眠気",
+      "category": "symptom",
+      "file": "assets/icons/symptom-sleepy.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "symptom-ear",
+      "label": "耳の違和感",
+      "category": "symptom",
+      "file": "assets/icons/symptom-ear.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "symptom-neck",
+      "label": "肩・首の痛み",
+      "category": "symptom",
+      "file": "assets/icons/symptom-neck.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "factor-sleep",
+      "label": "睡眠不足",
+      "category": "factor",
+      "file": "assets/icons/factor-sleep.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "factor-cold",
+      "label": "風邪気味",
+      "category": "factor",
+      "file": "assets/icons/factor-cold.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "factor-stress",
+      "label": "ストレス",
+      "category": "factor",
+      "file": "assets/icons/factor-stress.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "calendar",
+      "label": "日付",
+      "category": "action",
+      "file": "assets/icons/calendar.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "clock",
+      "label": "時刻",
+      "category": "action",
+      "file": "assets/icons/clock.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "add",
+      "label": "追加",
+      "category": "action",
+      "file": "assets/icons/add.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "check",
+      "label": "選択済み",
+      "category": "action",
+      "file": "assets/icons/check.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "chevron-right",
+      "label": "詳細",
+      "category": "action",
+      "file": "assets/icons/chevron-right.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "chevron-down",
+      "label": "展開",
+      "category": "action",
+      "file": "assets/icons/chevron-down.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "trash",
+      "label": "削除",
+      "category": "action",
+      "file": "assets/icons/trash.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "close",
+      "label": "閉じる",
+      "category": "action",
+      "file": "assets/icons/close.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "location",
+      "label": "地域設定",
+      "category": "extension",
+      "file": "assets/icons/location.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "bell",
+      "label": "通知",
+      "category": "extension",
+      "file": "assets/icons/bell.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "download",
+      "label": "書き出し",
+      "category": "extension",
+      "file": "assets/icons/download.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "upload",
+      "label": "復元",
+      "category": "extension",
+      "file": "assets/icons/upload.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "eye-off",
+      "label": "気象情報非表示",
+      "category": "extension",
+      "file": "assets/icons/eye-off.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "pressure",
+      "label": "気圧分析",
+      "category": "extension",
+      "file": "assets/icons/pressure.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "info",
+      "label": "補足説明",
+      "category": "extension",
+      "file": "assets/icons/info.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "memo",
+      "label": "メモ",
+      "category": "extension",
+      "file": "assets/icons/memo.svg",
+      "grid": 16,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "chicken-normal",
+      "label": "にわとり・通常",
+      "category": "mascot",
+      "file": "assets/icons/chicken-normal.svg",
+      "grid": 24,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "chicken-rest",
+      "label": "にわとり・休憩",
+      "category": "mascot",
+      "file": "assets/icons/chicken-rest.svg",
+      "grid": 24,
+      "format": "svg",
+      "transparent": true
+    },
+    {
+      "id": "chicken-done",
+      "label": "にわとり・記録完了",
+      "category": "mascot",
+      "file": "assets/icons/chicken-done.svg",
+      "grid": 24,
+      "format": "svg",
+      "transparent": true
+    }
+  ]
+}
