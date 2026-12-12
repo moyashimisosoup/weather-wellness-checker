@@ -8,7 +8,7 @@ App Factory Issue #56（Public生成済み）。初期UIは開発用デモで、
 - [ロードマップ](docs/ROADMAP.md)
 - [開発規則](AGENTS.md)
 
-M1試作は静的HTTPサーバー経由で index.html を開く（例：python -m http.server 8000）。file:// 直開きはESモジュール制約により非対応。G案（にわとり・気圧計・観測グラフ）を採用。API、永続保存、通知、PWA、実機検証は未完。Pages公開は別承認。ライセンス未選定。
+評価試作は静的HTTPサーバー経由で index.html を開く（例：python -m http.server 8000）。file:// 直開きはESモジュール制約により非対応。G案（にわとり・気圧計・観測グラフ）を採用。実APIの公開地点試験・端末内保存・PWAのChromium評価は成功。実際の健康データの利用、気象分析の表示、通知、実機検収、ライセンス、Pages公開は未完または別承認。
 
 - [M1試作仕様](docs/M1_PROTOTYPE.md)
 - [アイコン素材一覧](assets/icons/README.md)
@@ -16,3 +16,7 @@ M1試作は静的HTTPサーバー経由で index.html を開く（例：python -
 ## 端末内保存・AI入力・オフライン試作
 - [端末内保存・AI入力](docs/M4A_LOCAL_AI.md)（架空データのみ、設定で有効化）。
 - [PWAオフライン試作](docs/M4B_OFFLINE.md)（初回オンライン準備、静的画面のみキャッシュ）。
+
+- [現在の検証状況と公開評価版の条件](docs/RELEASE_READINESS.md)
+- [分析の条件別比較・別期間検証](docs/M3D_VALIDATION.md)
+- [AI Bridge共通提案 #64](https://github.com/moyashimisosoup/app-factory/issues/64)
