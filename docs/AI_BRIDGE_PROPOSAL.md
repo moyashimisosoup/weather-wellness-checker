@@ -40,3 +40,5 @@ JSON Schema単体で日時実在性、timezone/offset整合、タグ正規化・
 追加境界を保証しない。evaluation adapterと既存makeRecordも検証する。
 今回のCIはschemaの列挙と実モデル・サンプルの整合を検査し、汎用validatorの
 Draft 2020-12完全準拠試験は未実施。本人の観察時刻・定時種別の確認が必要。
+
+共通境界の固定合成fixture：[App Factory正本](https://github.com/moyashimisosoup/app-factory/blob/08f595db5eba5ad9bed157b4c2f85e5224c0fb88/evaluation/ai-bridge/lexical-vectors.synthetic.json) blob `abd6af1686d5183908de122faa463c52bd49b887`（31ケース）。評価用に同一JSONを配置しCIで実adapterを検証する。アプリコードの複製・本番SDK導入ではない。権利確認・汎用schema検証・永続保存・実環境検収は別。
