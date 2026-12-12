@@ -18,3 +18,17 @@ prepare -> preview -> user confirm -> commit -> receipt。確定は本人が内�
 ## App Factoryへの還元候補
 共通契約、入力案検証、確認・確定・受領証、範囲限定の分析パケット、権限境界、監査・重複防止。既存TECH_ASSETSのDATA/AUTH/SYNC/QUALITYとの重複を確認し、必要な薄いadapterのみ抽出。APP-040内で先行評価し、第二の実アプリで移植性確認後に成熟度判断。新Repo、全アプリへの強制導入、公開プラグイン登録、有料契約、実データ転送は未承認・対象外。
 参考: https://modelcontextprotocol.io/ 、https://developers.openai.com/apps-sdk/ 。提供条件は実接続時点の公式資料で再確認。
+
+## E1a 合成入力・分析境界の実モデル評価
+App Factory [PR #63](https://github.com/moyashimisosoup/app-factory/pull/63) の共通契約候補を固定HEAD `30e78bf53fade7194e64c8221824959232cc185a` で参照。
+評価専用 `evaluation/ai-bridge.mjs` は通常UIからimportしない。
+共通envelopeにAPP-040固有のdraftを入れ、厳格JSONパース・型・未知キー・日時精度・
+offset/IANA zone一致・症状排他・3段階/null・背景矛盾を検証して既存makeRecordへ渡す。
+不明日時・種別・症状はneeds_review。原文・管理ID・地域・分析閲覧状態をAIに生成させない。
+ready_for_reviewは保存成功ではない。観察時刻の候補を正規化して見せるだけ。
+分析は既存prepareScheduledの非気象の定時件数・日数だけを明示選択で投影。
+qualityReportのdisplayAllowed=falseは維持し、気象依存結果・blocker・coverage・自由記述・
+地域・日時を共有しない。現時点で外部共有UI、実認証、永続化、確定、MCPなし。
+試験 `node --test tests/ai-bridge.test.mjs` は合成データ限定。
+独立した評価コードであり、汎用JSON Schemaライブラリ・外部AI接続・共通SDKではない。
+実アプリの保存が永続化されるまでcommitは保留。通常UI・既存分析エンジン・公開設定を変更しない。
