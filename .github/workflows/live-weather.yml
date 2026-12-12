@@ -1,0 +1,22 @@
+name: Live weather contract
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tests/live-weather.mjs'
+      - 'src/weather.mjs'
+      - '.github/workflows/live-weather.yml'
+permissions:
+  contents: read
+jobs:
+  public-city-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/live-weather.mjs
