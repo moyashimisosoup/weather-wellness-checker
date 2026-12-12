@@ -4,3 +4,5 @@
 .checkline{display:flex;gap:8px;align-items:center}.checkline input{width:20px;min-height:20px;flex:none}dialog{max-height:calc(100dvh - 32px);overflow:auto}dialog p{font-size:14px;line-height:1.6}dialog a{color:#426C8C}
 
 .factor-answer{display:grid;grid-template-columns:minmax(0,1fr) 105px;align-items:center;gap:8px}.factor-answer select{min-width:0}.fieldnote{font-size:12px;color:#526775}.readiness{display:grid;grid-template-columns:1fr 1fr;gap:8px}.readiness strong{display:block;font-size:23px}.readiness>div{border:1px solid var(--line);padding:10px 4px;border-radius:4px}
+
+#aiPreview{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:#F7F6F1;padding:8px}#aiPreview:empty{display:none}#aiRaw,#aiPacket{font-family:monospace;font-size:12px}#storageDetail,#aiDetail{border-top:1px solid var(--line);margin:8px 0}#backupFile{font-size:12px}
