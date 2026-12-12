@@ -9,7 +9,7 @@ export async function prepareLocalDraft(raw,regionId,revision,now=Date.now()){
  if(p.status!=="ready_for_review")return p;
  if(regionId!==null&&!getRegion(regionId))throw Error("地域が不正です");
  if(Date.parse(p.preview.observed_at)>now)throw Error("観察日時が未来です");
- const preview=structuredClone(p.preview),bytes=new TextEncoder().encode(JSON.stringify([preview,regionId]));
+ const preview=structuredClone(p.preview),canonical={...preview,symptoms:[...preview.symptoms].sort(),factors:[...preview.factors].sort(),factors_absent:[...preview.factors_absent].sort()},bytes=new TextEncoder().encode(JSON.stringify([canonical,regionId]));
  const key=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
  return {status:"ready_for_review",preview,regionId,revision,key,expires:now+300000};
 }
