@@ -32,3 +32,11 @@ qualityReportのdisplayAllowed=falseは維持し、気象依存結果・blocker�
 試験 `node --test tests/ai-bridge.test.mjs` は合成データ限定。
 独立した評価コードであり、汎用JSON Schemaライブラリ・外部AI接続・共通SDKではない。
 実アプリの保存が永続化されるまでcommitは保留。通常UI・既存分析エンジン・公開設定を変更しない。
+
+### 機械可読の固有draft候補
+`evaluation/record-draft.schema.json` は共通envelope内payloadのAPP-040固有候補、
+`evaluation/example-draft.synthetic.json` は架空のサンプル。既存record schema 0.2とは別。
+JSON Schema単体で日時実在性、timezone/offset整合、タグ正規化・排他・文字数の
+追加境界を保証しない。evaluation adapterと既存makeRecordも検証する。
+今回のCIはschemaの列挙と実モデル・サンプルの整合を検査し、汎用validatorの
+Draft 2020-12完全準拠試験は未実施。本人の観察時刻・定時種別の確認が必要。

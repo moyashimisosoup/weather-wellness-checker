@@ -67,3 +67,14 @@ test("readiness uses actual scheduled engine and never exposes weather",()=>{
  assert.throws(()=>readinessPreview(records,["scheduled_counts"]));
  assert.ok(!JSON.stringify(p).includes("secret"));
 });
+
+test("published draft schema enumerations match actual model; example parses",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const {symptoms}=await import("../src/model.mjs");
+ const schema=JSON.parse(await readFile(new URL("../evaluation/record-draft.schema.json",import.meta.url),"utf8"));
+ const raw=await readFile(new URL("../evaluation/example-draft.synthetic.json",import.meta.url),"utf8");
+ assert.deepEqual(schema.properties.symptoms.items.enum,symptoms);
+ assert.deepEqual(schema.properties.severity.enum,[1,2,3,null]);
+ assert.deepEqual(schema.required.sort(),Object.keys(JSON.parse(raw).payload).sort());
+ assert.equal(preparePreview(raw).status,"ready_for_review");
+});
