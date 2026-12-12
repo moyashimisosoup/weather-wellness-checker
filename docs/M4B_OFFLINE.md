@@ -1,0 +1,3 @@
+# M4B PWAオフライン試作
+G原画48pxを最近傍で192/512pxへ拡大（原画変更なし、正式配布高解像度/マスク対応は別検収）。manifest standalone、相対scopeとstart_url。HTTPS/localhost対応環境で設定から明示的にService Workerを登録。静的画面・同梱モジュール・アイコンのallowlistのみを事前キャッシュし、外部API・記録・バックアップ・AI入力案・動的レスポンスをキャッシュしない。IndexedDB保存は別の明示選択。オフライン状態での画面再読込み・履歴・新規保存をChromiumで検査する。初回オンライン準備が必要。更新時は他の画面を閉じ、再読み込み。新しいshell配布ごとにsw.jsのCACHE_VERSIONとallowlistを更新。旧キャッシュ削除は同一scopeのwwc-shellのみ。
+実端末ホーム画面追加・Safari/Android・キャッシュ消失/更新の実環境検収、通知、公開は未完。PWAの可否はブラウザに依存。架空データ試作のみ。ライセンス未確定。

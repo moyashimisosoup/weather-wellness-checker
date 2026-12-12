@@ -12,3 +12,7 @@ M1試作は静的HTTPサーバー経由で index.html を開く（例：python -
 
 - [M1試作仕様](docs/M1_PROTOTYPE.md)
 - [アイコン素材一覧](assets/icons/README.md)
+
+## 端末内保存・AI入力・オフライン試作
+- [端末内保存・AI入力](docs/M4A_LOCAL_AI.md)（架空データのみ、設定で有効化）。
+- [PWAオフライン試作](docs/M4B_OFFLINE.md)（初回オンライン準備、静的画面のみキャッシュ）。
