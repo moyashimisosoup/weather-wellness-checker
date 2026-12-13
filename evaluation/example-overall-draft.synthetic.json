@@ -1,0 +1,19 @@
+{
+  "contract_version": "0.1",
+  "app_id": "weather-wellness-checker",
+  "schema_id": "wwc.record-draft",
+  "schema_version": "0.2",
+  "operation": "create_draft",
+  "payload": {
+    "observed_at": "2024-01-02T08:00:00+09:00",
+    "time_precision": "exact",
+    "time_zone": "Asia/Tokyo",
+    "entry_type": "scheduled",
+    "symptoms": [],
+    "severity": null,
+    "factors": [],
+    "factors_absent": [],
+    "memo": "合成例：体調のみ",
+    "overall": "normal"
+  }
+}

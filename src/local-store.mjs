@@ -1,4 +1,4 @@
-import {makeRecord,symptoms} from "./model.mjs";
+import {makeRecord,symptoms,validOverall} from "./model.mjs";
 import {getRegion} from "./weather-sync.mjs";
 export const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
 const DB="wwc-local-trial", STORE="state", KEY="snapshot";
@@ -10,16 +10,17 @@ const idOk=x=>typeof x==="string"&&/^[a-zA-Z0-9-]{1,80}$/.test(x);
 const tags=x=>Array.isArray(x)&&x.length<=128&&new Set(x).size===x.length&&x.every(t=>typeof t==="string"&&t.trim()===t&&t.length>0&&t.length<=40);
 export function validateRecord(x){
  need(allowed(x,["record_id","observed_at","recorded_at","updated_at","entry_type","region_id","time_zone","analysis_seen","condition","schema_version","input_source"]),"記録形式が不正です");
- need(idOk(x.record_id)&&[x.observed_at,x.recorded_at,x.updated_at].every(stamp)&&["event","scheduled"].includes(x.entry_type)&&["0.1","0.2"].includes(x.schema_version),"記録のID・日時・形式を確認してください");
+ need(idOk(x.record_id)&&[x.observed_at,x.recorded_at,x.updated_at].every(stamp)&&["event","scheduled"].includes(x.entry_type)&&["0.1","0.2","0.3"].includes(x.schema_version),"記録のID・日時・形式を確認してください");
  need(x.region_id===null||!!getRegion(x.region_id),"地域が不正です");
  need(x.time_zone===null||typeof x.time_zone==="string"&&x.time_zone.length<=64,"タイムゾーンが不正です");
  if(x.time_zone!==null)new Intl.DateTimeFormat("ja-JP",{timeZone:x.time_zone});
  need(x.analysis_seen===undefined||x.analysis_seen===null||typeof x.analysis_seen==="boolean","閲覧状態が不正です");
  need(x.input_source===undefined||["manual","synthetic","ai_assisted"].includes(x.input_source),"入力経路が不正です");
  const c=x.condition;
- need(allowed(c,["symptoms","severity","factors","factors_absent","memo"])&&Array.isArray(c.symptoms)&&c.symptoms.length<=symptoms.length&&[null,1,2,3].includes(c.severity)&&tags(c.factors)&&tags(c.factors_absent??[])&&typeof c.memo==="string"&&c.memo.length<=1000,"症状・背景の形式を確認してください");
- need(!c.symptoms.includes("症状なし")||c.severity===null,"症状なしと強度が矛盾しています");
- return {...makeRecord({id:x.record_id,observed:x.observed_at,recorded:x.recorded_at,updated:x.updated_at,entryType:x.entry_type,regionId:x.region_id,timeZone:x.time_zone,analysisSeen:x.analysis_seen,selected:c.symptoms,severity:c.severity,factors:c.factors,factorsAbsent:c.factors_absent??[],memo:c.memo}),input_source:x.input_source??"manual"};
+ need(allowed(c,["symptoms","severity","factors","factors_absent","memo","overall"])&&Array.isArray(c.symptoms)&&c.symptoms.length<=symptoms.length&&[null,1,2,3].includes(c.severity)&&tags(c.factors)&&tags(c.factors_absent??[])&&typeof c.memo==="string"&&c.memo.length<=1000,"症状・背景の形式を確認してください");
+ need(x.schema_version==="0.3"?Object.hasOwn(c,"overall")&&c.overall!==null&&validOverall(c.overall):!Object.hasOwn(c,"overall"),"全体体調の形式が不正です");
+ need((c.symptoms.length>0&&!c.symptoms.includes("症状なし"))||c.severity===null,"症状未回答・症状なしと強度が矛盾しています");
+ return {...makeRecord({id:x.record_id,observed:x.observed_at,recorded:x.recorded_at,updated:x.updated_at,entryType:x.entry_type,regionId:x.region_id,timeZone:x.time_zone,analysisSeen:x.analysis_seen,selected:c.symptoms,severity:c.severity,overall:c.overall??null,factors:c.factors,factorsAbsent:c.factors_absent??[],memo:c.memo}),input_source:x.input_source??"manual"};
 }
 export function validateContent(x){
  need(allowed(x,["records","defaultRegion","receipts"])&&Array.isArray(x.records)&&x.records.length<=10000&&typeof x.defaultRegion==="string"&&(!x.defaultRegion||!!getRegion(x.defaultRegion))&&Array.isArray(x.receipts)&&x.receipts.length<=10000,"保存内容が不正です");
