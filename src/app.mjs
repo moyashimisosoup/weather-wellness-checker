@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id);
 const icons=["symptom-none","symptom-headache","symptom-dizzy","symptom-nausea","symptom-malaise","symptom-sleepy","symptom-ear","symptom-neck","add"];
 const factorIcons=["factor-sleep","factor-cold","factor-stress","symptom-malaise"];
 let records=[],selected=[],severity=null,overall=null,factors=[...initialFactors],bg=[],bgAbsent=[],editId=null,filter="all",seq=0,dateEdited=false,defaultRegion="",weatherEnabled=false,weatherAbort=null,weatherPending=false,weatherGeneration=0;
-const weatherCache=createWeatherCache();
+let weatherCache=createWeatherCache();
 let store=null,revision=null,persistent=false,receipts=[],busy=false,draft=null,uiRevision=0,backupDraft=null,previewGeneration=0,editTimeChanged=false;
 const content=()=>({records,defaultRegion,receipts});
 function restoreContent(c){records=c.records;defaultRegion=c.defaultRegion;receipts=c.receipts;factors=[...new Set([...initialFactors,...records.flatMap(r=>[...r.condition.factors,...(r.condition.factors_absent||[])])])];$("defaultRegion").value=defaultRegion}
@@ -36,14 +36,31 @@ $("save").onclick=async()=>{if(busy)return;try{refreshClock();const old=records.
 $("cancel").onclick=()=>{reset();tab("history")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));$("settings").onclick=()=>{storeUI();$("settingsDialog").showModal()};$("closeSettings").onclick=()=>{invalidateDraft();$("settingsDialog").close()};$("settingsDialog").addEventListener("close",invalidateDraft);$("clearDemo").onclick=async()=>{if(busy)return;if(confirm("端末内を含む試作記録を全消去しますか？"))try{await change({records:[],defaultRegion:"",receipts:[]},{active:false,force:persistent});stopWeather();weatherCache.clear();$("aiRaw").value="";$("aiFile").value="";$("aiFileStatus").textContent="";$("aiPacket").value="";$("aiResult").textContent="";$("storageStatus").textContent="試作記録を消去しました";reset();render();$("settingsDialog").close()}catch(e){$("storageStatus").textContent=e.message}};$("loadDemo").onclick=async()=>{if(busy)return;if(editId||selected.length||overall!==null){if(!confirm("入力中の試作内容を破棄してサンプルを表示しますか？"))return;reset()}const now=new Date().toISOString(),next=[...records];for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);d.setHours(8,0,0,0);next.push({...makeRecord({id:newId(),observed:d,recorded:now,updated:now,entryType:"scheduled",regionId:defaultRegion||"tokyo",timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,selected:i%3===1?["頭痛"]:i%3===2?["だるさ"]:["症状なし"],severity:i%3===0?null:1,factors:i%3===1?["睡眠不足"]:[],factorsAbsent:i%3===0?["睡眠不足"]:[],analysisSeen:false,memo:""}),input_source:"synthetic"})}try{await change({...content(),records:next});$("settingsDialog").close();tab("history");requestWeather()}catch(e){$("storageStatus").textContent=e.message}};
 for(const id of ["defaultRegion","recordRegion"]){for(const p of REGIONS){const o=document.createElement("option");o.value=p.id;o.textContent=p.name;$(id).append(o)}}
 $("defaultRegion").onchange=async()=>{const value=$("defaultRegion").value;if(busy){$("defaultRegion").value=defaultRegion;return}try{await change({...content(),defaultRegion:value});if(!editId)$("recordRegion").value=defaultRegion}catch(e){$("defaultRegion").value=defaultRegion;$("storageStatus").textContent=e.message}};
-function stopWeather(){weatherEnabled=false;weatherGeneration++;weatherAbort?.abort();weatherAbort=null;weatherPending=false;$("weatherEnable").checked=false;$("weatherStatus").textContent="未接続"}
-async function requestWeather(){if(!weatherEnabled)return;if(weatherAbort){weatherPending=true;return}const generation=weatherGeneration;const controller=new AbortController();weatherAbort=controller;const timeout=setTimeout(()=>controller.abort(),20000);$("weatherStatus").textContent="補完中";try{const s=await syncWeather([...records],weatherCache,{signal:controller.signal});if(generation===weatherGeneration)$("weatherStatus").textContent=controller.signal.aborted?"通信中断・再試行可能":s.failed?"取得できないデータがあります・再試行可能":s.missingDays?"未取得の期間があります":"補完完了"}catch{if(generation===weatherGeneration)$("weatherStatus").textContent="取得できませんでした・再試行可能"}finally{clearTimeout(timeout);if(generation===weatherGeneration){weatherAbort=null;if(weatherPending){weatherPending=false;requestWeather()}}}}
+function stopWeather(){weatherEnabled=false;weatherGeneration++;weatherAbort?.abort();weatherAbort=null;weatherPending=false;$("weatherEnable").checked=false;$("weatherStatus").textContent="未接続";$("weatherCoverage").textContent=""}
+async function requestWeather(){
+ if(!weatherEnabled)return;
+ if(weatherAbort){weatherPending=true;return}
+ const generation=weatherGeneration,recordRevision=revision,useStore=persistent,controller=new AbortController();weatherAbort=controller;
+ const timeout=setTimeout(()=>controller.abort(),20000);$("weatherStatus").textContent="補完中";
+ try{
+  const currentRecords=[...records];let previous=null;
+  if(useStore){previous=await store.readWeather(recordRevision);if(controller.signal.aborted||generation!==weatherGeneration)return;weatherCache=createWeatherCache();if(previous)weatherCache.restore(previous.snapshot)}
+  const result=await syncWeather(currentRecords,weatherCache,{signal:controller.signal});
+  if(generation!==weatherGeneration)return;
+  if(useStore&&result.completed>0){await store.writeWeather(recordRevision,previous?.revision??null,weatherCache.snapshot(currentRecords))}
+  if(generation!==weatherGeneration)return;
+  $("weatherStatus").textContent=controller.signal.aborted?"通信中断・再試行可能":result.failed?"取得できないデータがあります・再試行可能":result.missingDays?"未取得の期間があります":"補完完了";
+  $("weatherCoverage").textContent="未補完 "+result.missingDays+"地域日（提供待ち "+result.deferredDays+"・次回取得枠 "+result.remainingBatches+"）"+(result.excludedDays?"／上限外 "+result.excludedDays+"地域日":"")+(useStore?"／端末内キャッシュ":"／一時キャッシュ");
+ }catch(e){if(generation===weatherGeneration)$("weatherStatus").textContent="補完・保存に失敗しました。再試行または再読み込みしてください"}
+ finally{clearTimeout(timeout);if(generation===weatherGeneration){weatherAbort=null;if(weatherPending){weatherPending=false;requestWeather()}}}
+}
 $("weatherEnable").onchange=()=>{if($("weatherEnable").checked){weatherEnabled=true;requestWeather()}else stopWeather()};$("weatherRetry").onclick=()=>{if(weatherEnabled)requestWeather();else $("weatherStatus").textContent="先に自動補完を有効にしてください"};
+window.addEventListener("online",()=>requestWeather());document.addEventListener("visibilitychange",()=>{if(!document.hidden)requestWeather()});
 
 $("enableStorage").onclick=async()=>{if(busy||persistent||records.length)return;try{await change(content(),{active:true});$("storageStatus").textContent="端末内保存を有効にしました（架空データのみ）"}catch(e){$("storageStatus").textContent=e.message}};
 $("backupExport").onclick=()=>{if(!persistent||busy)return;try{const blob=new Blob([exportBackup(content())],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="wwc-trial-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){$("storageStatus").textContent=e.message}};
 $("backupFile").onchange=async()=>{backupDraft=null;const file=$("backupFile").files[0],generation=++previewGeneration,rev=uiRevision;try{if(!persistent||!file||records.length||receipts.length)throw Error("空の端末内保存モードで復元してください");if(file.size>2000000)throw Error("2MBを超えています");const data=importBackup(await file.text());if(generation!==previewGeneration||rev!==uiRevision||!$("settingsDialog").open)return;backupDraft={data,revision:rev};$("backupPreview").textContent=backupDraft.data.records.length+"件の試作記録を復元できます。"}catch(e){$("backupPreview").textContent=e.message}finally{$("backupFile").value="";storeUI()}};
-$("backupConfirm").onclick=async()=>{if(!backupDraft||!persistent||busy)return;try{if(backupDraft.revision!==uiRevision||records.length||receipts.length)throw Error("保存状態が変わりました。再確認してください");await change(backupDraft.data);$("storageStatus").textContent="端末内に復元しました";reset();render()}catch(e){$("storageStatus").textContent=e.message}};
+$("backupConfirm").onclick=async()=>{if(!backupDraft||!persistent||busy)return;try{if(backupDraft.revision!==uiRevision||records.length||receipts.length)throw Error("保存状態が変わりました。再確認してください");await change(backupDraft.data);requestWeather();$("storageStatus").textContent="端末内に復元しました";reset();render()}catch(e){$("storageStatus").textContent=e.message}};
 for(const p of REGIONS){const o=document.createElement("option");o.value=p.id;o.textContent=p.name;$("aiRegion").append(o)}
 function clearAIPreview(){previewGeneration++;draft=null;$("aiPreview").textContent="";$("aiResult").textContent="";$("aiFileStatus").textContent="";storeUI()}
 for(const id of ["aiRaw","aiRegion"])$(id).addEventListener("input",clearAIPreview);
