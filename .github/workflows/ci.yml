@@ -18,6 +18,7 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps chromium
       - run: node tests/browser.mjs
+      - run: node tests/staged-pages.browser.mjs
       - run: node scripts/stage-evaluation.mjs "$RUNNER_TEMP/wwc-evaluation-site"
       - uses: actions/upload-artifact@v4
         with:
