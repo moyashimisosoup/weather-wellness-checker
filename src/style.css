@@ -27,3 +27,24 @@ button:disabled{box-shadow:none;transform:none}
 @media(hover:hover) and (pointer:fine){button:not(:disabled):hover{border-color:#507C9D;background-color:#F0F5F7}.primary:not(:disabled):hover{background-color:#365C7A}.symptom[aria-pressed=true]:not(.none):hover{background:#F9E8E3;border-color:#C17A6F}button[aria-pressed=true]:hover,nav [aria-current=page]:hover{background-color:var(--selected)}.iconbutton:hover,.date-edit:hover{background-color:#EDF2F4}}
 @media(prefers-reduced-motion:no-preference){button:not(:disabled):active{transform:translateY(2px) scale(.975,.945);box-shadow:none}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+
+/* WebKit native datetime controls must fit their containing panel, not the viewport. */
+main,.page,.page>section,.panel,.datetime-wrap{min-width:0;max-width:100%}
+main{max-width:520px;padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
+.datetime-wrap{width:100%;display:block}
+input[type="datetime-local"]{display:block;width:100%;min-width:0;max-width:100%;inline-size:100%;max-inline-size:100%;-webkit-appearance:none;appearance:none;text-align:left}
+input[type="datetime-local"]::-webkit-date-and-time-value{min-width:0;text-align:left;margin:0}
+input[type="datetime-local"]::-webkit-datetime-edit{padding:0;min-width:0}
+input,select,textarea{max-width:100%}
+nav{padding-bottom:calc(5px + env(safe-area-inset-bottom,0px))}
+.overall-history{display:flex;align-items:center;gap:8px;font-size:15px}
+.rating-mark{display:inline-grid;place-items:center;width:34px;height:34px;flex:none;border:1px solid #BECDD5;border-radius:12px;font-size:22px;font-weight:700;background:#F3F6F7}
+.rating-good{color:#426C8C;background:#DCE9F2}.rating-normal{color:#526775}.rating-bad{color:#98574E;background:#F9E8E3}.rating-unknown{color:#677781}
+.history-symptoms{display:flex;flex-wrap:wrap;gap:5px;font-size:14px;font-weight:600}
+.history-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border:1px solid #D3DFE4;border-radius:9px;max-width:100%;overflow-wrap:anywhere}
+.history-chip img{width:18px;height:18px;image-rendering:pixelated;flex:none}
+#recordTrend svg,#weatherPreviewChart svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible;margin-top:12px}
+.chart-grid{stroke:#D5DFE4;stroke-width:.7}
+.chart-label{fill:#526775;font-size:10px;font-variant-numeric:tabular-nums}
+.chart-weather{fill:#426C8C;font-size:11px;font-weight:600}
+.chart-legend{font-size:12px;line-height:1.6;margin-bottom:0}

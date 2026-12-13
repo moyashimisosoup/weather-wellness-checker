@@ -1,5 +1,5 @@
 /* Static shell only. Bump CACHE_VERSION on every shell release. */
-const CACHE_VERSION="6";
+const CACHE_VERSION="7";
 const scope=new URL(self.registration.scope);
 const prefix="wwc-shell:"+scope.href+":";
 const CACHE=prefix+CACHE_VERSION;
@@ -51,6 +51,8 @@ const FILES=[
   "src/local-store.mjs",
   "src/model.mjs",
   "src/style.css",
+  "src/timeline.mjs",
+  "src/timeline-view.mjs",
   "src/weather-sync.mjs",
   "src/weather.mjs",
   "evaluation/ai-bridge.mjs"
