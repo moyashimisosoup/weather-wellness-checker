@@ -122,9 +122,9 @@ export function preparePreview(raw){
 // The caller must select it explicitly; no weather result/coverage/blocker input
 // is accepted at all. No raw records, dates, location, symptoms or notes returned.
 export function readinessPreview(records,selection){
- need(selection==="scheduled_counts","unsupported_analysis");
- const q=prepareScheduled(records);
- return {packet_version:"0.1",app_id:CONTRACT.app_id,kind:"scheduled_counts",
+ need(["scheduled_counts","overall_scheduled_counts"].includes(selection),"unsupported_analysis");
+ const q=prepareScheduled(records,{outcomeKind:selection==="overall_scheduled_counts"?"overall_bad":"symptom"});
+ return {packet_version:"0.1",app_id:CONTRACT.app_id,kind:selection,
   display_allowed:false,scheduled_records:q.selected.length,
   scheduled_days:new Set(q.selected.map(x=>x.day)).size};
 }
