@@ -18,7 +18,7 @@ try{
  p.on("pageerror",e=>errors.push(String(e)));p.on("request",r=>{if(!r.url().startsWith(url))outside.push(r.url())});p.on("response",r=>{if(r.status()>=400)failed.push(r.url())});
  await p.goto(url);await p.locator("#overall button").first().waitFor();assert.equal(await p.title(),"気象病チェッカー");
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
- assert.ok(await p.locator("#record .chicken").evaluate(img=>img.complete&&img.naturalWidth>0));
+ assert.ok(await p.locator("#record .datecard .chicken").evaluate(img=>img.complete&&img.naturalWidth>0));
  const manifest=await p.evaluate(async()=>{const u=new URL(document.querySelector('link[rel="manifest"]').href);const m=await (await fetch(u)).json();return {start:new URL(m.start_url,u).href,scope:new URL(m.scope,u).href,icons:m.icons.map(i=>new URL(i.src,u).href)}});
  assert.equal(manifest.start,url);assert.equal(manifest.scope,url);assert.ok(manifest.icons.every(x=>x.startsWith(url)));
  await p.locator("#settings").click();await p.locator("#storageDetail summary").click();await p.locator("#enableStorage").click();await p.waitForFunction(()=>document.getElementById("storageMode").textContent.includes("端末内保存モード"));
