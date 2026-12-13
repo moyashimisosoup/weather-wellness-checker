@@ -30,12 +30,12 @@ async function jellyButtons(){
   const p=await c.newPage(),errors=[];p.on("pageerror",e=>errors.push(String(e)));await p.goto(origin+"/");await p.locator("#overall button").first().waitFor();
   const choice=p.locator("#overall").getByRole("button",{name:"良い",exact:true});
   assert.ok(await choice.evaluate(b=>parseFloat(getComputedStyle(b).borderTopLeftRadius)>=16&&b.offsetHeight>=44));
-  // Observe inside a microtask queued after the app's capture callback, even when the button has been replaced.
-  await p.evaluate(()=>{window.__motionChecks=[];document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const parent=b.parentElement,index=[...parent.children].indexOf(b);queueMicrotask(()=>{const node=b.isConnected?b:parent.children[index];window.__motionChecks.push({label:node?.textContent,animated:!!node?.getAnimations().some(a=>a.effect?.getTiming().duration===380),pressed:node?.getAttribute("aria-pressed")})})},true)});
+  // Record actual WAAPI invocation on the replacement node, not a timing-dependent screenshot.
+  await p.evaluate(()=>{window.__motionChecks=[];const original=Element.prototype.animate;Element.prototype.animate=function(frames,options){if(options?.duration===380)window.__motionChecks.push({label:this.textContent,connected:this.isConnected,pressed:this.getAttribute("aria-pressed")});return original.call(this,frames,options)}});
   await choice.tap();assert.equal(await choice.getAttribute("aria-pressed"),"true");
-  let checks=await p.evaluate(()=>window.__motionChecks);assert.equal(checks.at(-1).animated,reducedMotion==="no-preference");assert.equal(checks.at(-1).pressed,"true");
+  let checks=await p.evaluate(()=>window.__motionChecks);assert.equal(checks.length,reducedMotion==="no-preference"?1:0);if(checks.length){assert.equal(checks[0].connected,true);assert.equal(checks[0].pressed,"true")}
   await choice.focus();await p.keyboard.press("Space");assert.equal(await choice.getAttribute("aria-pressed"),"false");
-  checks=await p.evaluate(()=>window.__motionChecks);assert.equal(checks.at(-1).animated,reducedMotion==="no-preference");
+  checks=await p.evaluate(()=>window.__motionChecks);assert.equal(checks.length,reducedMotion==="no-preference"?2:0);if(checks.length)assert.equal(checks.at(-1).pressed,"false");
   assert.ok(await p.locator("#save").isDisabled());
   await p.locator("#overall").getByRole("button",{name:"普通",exact:true}).tap();
   await p.locator("#sym").getByRole("button",{name:"頭痛",exact:true}).tap();
