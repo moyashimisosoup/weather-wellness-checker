@@ -8,3 +8,5 @@
 #aiPreview{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:#F7F6F1;padding:8px}#aiPreview:empty{display:none}#aiRaw,#aiPacket{font-family:monospace;font-size:12px}#storageDetail,#aiDetail{border-top:1px solid var(--line);margin:8px 0}#backupFile{font-size:12px}
 
 .overall-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.overall-choice{justify-content:center;padding:8px 6px}.overall-choice .tick{margin-left:0}.overall-history{color:#426C8C;font-weight:600}.counts>div{text-align:center;border:1px solid var(--line);border-radius:4px;padding:8px 2px;font-size:13px}.counts strong{display:block;font-size:18px}.bartrack span.none{background:#507C9D}.bartrack span.yes{background:#ED897C}.bartrack span.unknown{background:#A3ABB1}.legend{flex-wrap:wrap;gap:8px 12px}.legend span:nth-child(3){color:#526775}
+
+.handoff-entry{margin-top:10px}.handoff-entry button{width:100%}#aiFile{font-size:12px}#aiDetail{scroll-margin-top:10px}
