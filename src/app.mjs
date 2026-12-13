@@ -57,4 +57,29 @@ $("aiOverallReadiness").onclick=()=>{if(busy)return;$("aiPacket").value=JSON.str
 function offlineStatus(){if(navigator.serviceWorker?.controller)$("offlineStatus").textContent="オフライン画面を準備済み";else if(!navigator.serviceWorker){$("offlineStatus").textContent="HTTPS等の対応環境が必要です";$("offlineEnable").disabled=true}}
 $("offlineEnable").onclick=async()=>{if(!navigator.serviceWorker)return;$("offlineEnable").disabled=true;$("offlineStatus").textContent="画面を準備中";let timer;try{const registration=await navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"});await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>timer=setTimeout(()=>reject(Error("画面の準備を確認できませんでした")),20000))]);if(registration.waiting)$("offlineStatus").textContent="更新待ち。他の画面を閉じて再読み込みしてください";else $("offlineStatus").textContent="オフライン画面を準備済み"}catch{$("offlineStatus").textContent="準備できませんでした。オンラインで再試行してください"}finally{clearTimeout(timer);$("offlineEnable").disabled=false}};
 navigator.serviceWorker?.addEventListener("controllerchange",offlineStatus);offlineStatus();
+// Capture before handlers redraw dynamic choice buttons. Animate the replacement
+// node, not the discarded one. No timers, input delays or record mutations.
+const buttonMotions=new WeakMap();
+const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
+document.addEventListener("click",event=>{
+ const old=event.target instanceof Element?event.target.closest("button"):null;
+ if(!old||old.disabled||reducedMotion.matches)return;
+ const parent=old.parentElement,index=parent?[...parent.children].indexOf(old):-1;
+ const label=old.textContent,cls=old.className;
+ queueMicrotask(()=>{
+  if(reducedMotion.matches)return;
+  const target=old.isConnected?old:parent?.isConnected?parent.children[index]:null;
+  if(!(target instanceof HTMLButtonElement)||target.disabled||target.textContent!==label||target.className!==cls||!target.animate)return;
+  buttonMotions.get(target)?.cancel();
+  const motion=target.animate([
+   {transform:"translateY(2px) scale(.975,.945)",offset:0},
+   {transform:"translateY(-1px) scale(1.025,1.045)",offset:.30},
+   {transform:"translateY(.5px) scale(.992,.98)",offset:.56},
+   {transform:"scale(1.006,1.012)",offset:.77},
+   {transform:"none",offset:1}
+  ],{duration:380,easing:"ease-out",fill:"none"});
+  buttonMotions.set(target,motion);
+ });
+},true);
+reducedMotion.addEventListener?.("change",()=>{if(reducedMotion.matches)for(const button of document.querySelectorAll("button"))buttonMotions.get(button)?.cancel()});
 initialize();

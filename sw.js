@@ -1,5 +1,5 @@
 /* Static shell only. Bump CACHE_VERSION on every shell release. */
-const CACHE_VERSION="5";
+const CACHE_VERSION="6";
 const scope=new URL(self.registration.scope);
 const prefix="wwc-shell:"+scope.href+":";
 const CACHE=prefix+CACHE_VERSION;

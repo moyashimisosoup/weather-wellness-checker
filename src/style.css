@@ -10,3 +10,20 @@
 .overall-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.overall-choice{justify-content:center;padding:8px 6px}.overall-choice .tick{margin-left:0}.overall-history{color:#426C8C;font-weight:600}.counts>div{text-align:center;border:1px solid var(--line);border-radius:4px;padding:8px 2px;font-size:13px}.counts strong{display:block;font-size:18px}.bartrack span.none{background:#507C9D}.bartrack span.yes{background:#ED897C}.bartrack span.unknown{background:#A3ABB1}.legend{flex-wrap:wrap;gap:8px 12px}.legend span:nth-child(3){color:#526775}
 
 .handoff-entry{margin-top:10px}.handoff-entry button{width:100%}#aiFile{font-size:12px}#aiDetail{scroll-margin-top:10px}
+
+/* Soft matte buttons; pixel icons keep their original raster treatment. */
+button{border-radius:16px;border-color:#AABFCB;box-shadow:0 2px 0 #D5DEE0,inset 0 1px 0 #FFFFFF;transition:background-color 140ms ease,border-color 140ms ease,box-shadow 140ms ease;touch-action:manipulation}
+button[aria-pressed=true]{border-color:#507C9D;box-shadow:0 1px 0 #A7BFCD,inset 0 1px 0 #EDF5F9}
+.symptom[aria-pressed=true]:not(.none){box-shadow:0 1px 0 #D9A69C,inset 0 1px 0 #FFF6F2}
+.overall-choice{border-radius:18px;min-height:50px}
+.tags button{border-radius:999px}
+.choice.none{border-radius:18px}
+.primary{border:1px solid #355C79;border-radius:19px;box-shadow:0 3px 0 #355C79,inset 0 1px 0 #7095AE}
+.iconbutton,.date-edit,nav button{box-shadow:none;border-color:transparent}
+.iconbutton{border-radius:16px}
+nav button{border-radius:16px}
+nav [aria-current=page]{box-shadow:inset 0 0 0 1px #B7CEDD}
+button:disabled{box-shadow:none;transform:none}
+@media(hover:hover) and (pointer:fine){button:not(:disabled):hover{border-color:#507C9D;background-color:#F0F5F7}.primary:not(:disabled):hover{background-color:#365C7A}.symptom[aria-pressed=true]:not(.none):hover{background:#F9E8E3;border-color:#C17A6F}button[aria-pressed=true]:hover,nav [aria-current=page]:hover{background-color:var(--selected)}.iconbutton:hover,.date-edit:hover{background-color:#EDF2F4}}
+@media(prefers-reduced-motion:no-preference){button:not(:disabled):active{transform:translateY(2px) scale(.975,.945);box-shadow:none}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
