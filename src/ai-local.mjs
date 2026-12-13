@@ -17,6 +17,6 @@ export function confirmLocalDraft(draft,content,revision,now=Date.now()){
  if(!draft||draft.status!=="ready_for_review"||draft.revision!==revision||now>=draft.expires)throw Error("確認期限切れ、または記録が変更されました。再確認してください");
  const old=content.receipts.find(x=>x.key===draft.key);
  if(old)return {duplicate:true,recordId:old.record_id,exists:content.records.some(r=>r.record_id===old.record_id),content};
- const p=draft.preview,at=new Date(now).toISOString(),record={...makeRecord({id:newId(),observed:p.observed_at,recorded:at,updated:at,entryType:p.entry_type,regionId:draft.regionId,timeZone:p.time_zone,analysisSeen:false,selected:p.symptoms,severity:p.severity,factors:p.factors,factorsAbsent:p.factors_absent,memo:p.memo}),input_source:"ai_assisted"};
+ const p=draft.preview,at=new Date(now).toISOString(),record={...makeRecord({id:newId(),observed:p.observed_at,recorded:at,updated:at,entryType:p.entry_type,regionId:draft.regionId,timeZone:p.time_zone,analysisSeen:false,selected:p.symptoms,severity:p.severity,overall:p.overall??null,factors:p.factors,factorsAbsent:p.factors_absent,memo:p.memo}),input_source:"ai_assisted"};
  return {duplicate:false,recordId:record.record_id,content:{...content,records:[...content.records,record],receipts:[...content.receipts,{key:draft.key,record_id:record.record_id}]}};
 }

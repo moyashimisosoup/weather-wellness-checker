@@ -1,10 +1,11 @@
-// Isolated APP-040 synthetic evaluation. Not imported by the normal application.
+// APP-040 draft validation, reused by the local application.
 // No network, storage, UI mutation, receipt, actual record creation or AI endpoint.
-import {makeRecord,symptoms,normalizeTag} from "../src/model.mjs";
+import {makeRecord,symptoms,normalizeTag,validOverall} from "../src/model.mjs";
 import {prepareScheduled} from "../src/analysis-quality.mjs";
 
 export const CONTRACT=Object.freeze({contract_version:"0.1",app_id:"weather-wellness-checker",
  schema_id:"wwc.record-draft",schema_version:"0.1",operation:"create_draft"});
+export const CONTRACT_V2=Object.freeze({...CONTRACT,schema_version:"0.2"});
 const need=(ok,code)=>{if(!ok)throw new Error(code)};
 const forbidden=new Set(["__proto__","constructor","prototype","owner","owner_id","record_id",
  "recorded_at","created_at","updated_at","confirmed_at","confirmed","approval","revision",
@@ -80,8 +81,10 @@ function checkedTime(value,zone){
 
 export function preparePreview(raw){
  const env=strictParse(raw);
- need(exact(env,[...Object.keys(CONTRACT),"payload"])&&Object.entries(CONTRACT).every(([k,v])=>env[k]===v),"contract");
- const p=env.payload;need(exact(p,payloadKeys),"payload");
+ const v2=env?.schema_version==="0.2",contract=v2?CONTRACT_V2:CONTRACT;
+ need(exact(env,[...Object.keys(contract),"payload"])&&Object.entries(contract).every(([k,v])=>env[k]===v),"contract");
+ const p=env.payload;need(exact(p,v2?[...payloadKeys,"overall"]:payloadKeys),"payload");
+ const overall=v2?p.overall:null;need(validOverall(overall),"overall");
  need(p.observed_at===null||typeof p.observed_at==="string","time");
  need(["exact","approximate","unknown"].includes(p.time_precision),"precision");
  need(p.time_zone===null||typeof p.time_zone==="string","zone");
@@ -90,6 +93,7 @@ export function preparePreview(raw){
  need(!p.symptoms.includes("症状なし")||p.symptoms.length===1,"symptom_conflict");
  need(p.severity===null||[1,2,3].includes(p.severity),"severity");
  need(!p.symptoms.includes("症状なし")||p.severity===null,"severity_conflict");
+ if(v2&&!p.symptoms.length)need(p.severity===null,"severity_conflict");
  for(const tags of [p.factors,p.factors_absent]){
   need(list(tags,32)&&tags.every(s=>s.length>0&&s.length<=40&&normalizeTag(s)===s),"factors");
  }
@@ -100,18 +104,18 @@ export function preparePreview(raw){
  if(p.time_precision!=="exact"||p.observed_at===null||p.time_zone===null)issues.push("observation_time");
  else observed=checkedTime(p.observed_at,p.time_zone);
  if(p.entry_type===null)issues.push("entry_type");
- if(!p.symptoms.length)issues.push("symptoms");
+ if(!p.symptoms.length&&overall===null)issues.push("symptoms");
  if(issues.length)return {status:"needs_review",issues,preview:structuredClone(p)};
  // Use the real app model to check semantics; trusted fixture-only context.
  // No generated management fields or record object is exposed to the AI.
  const r=makeRecord({id:"synthetic-preview-only",observed,recorded:"2000-01-01T00:00:00Z",
   updated:"2000-01-01T00:00:00Z",entryType:p.entry_type,selected:p.symptoms,
-  severity:p.severity,factors:p.factors,factorsAbsent:p.factors_absent,memo:p.memo,
+  severity:p.severity,overall,factors:p.factors,factorsAbsent:p.factors_absent,memo:p.memo,
   timeZone:p.time_zone,regionId:null,analysisSeen:false});
  return {status:"ready_for_review",preview:{observed_at:r.observed_at,time_zone:r.time_zone,
   time_precision:p.time_precision,entry_type:r.entry_type,symptoms:r.condition.symptoms,
   severity:r.condition.severity,factors:r.condition.factors,factors_absent:r.condition.factors_absent,
-  memo:r.condition.memo}};
+  memo:r.condition.memo,...(overall===null?{}:{overall})}};
 }
 
 // The only allowed projection is the existing non-weather readiness summary.
