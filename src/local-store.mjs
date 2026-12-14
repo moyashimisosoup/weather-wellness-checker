@@ -37,6 +37,7 @@ export function openLocalStore(){
  write(expected,active,content){const next={revision:newId(),active,content:validateContent(content)};return new Promise((ok,no)=>{const tx=db.transaction(STORE,"readwrite"),s=tx.objectStore(STORE),q=s.get(KEY);let conflict=false;q.onsuccess=()=>{const current=q.result;if((current?.revision??null)!==expected){conflict=true;tx.abort();return}s.put(next,KEY);if(!active)s.delete(WEATHER_KEY)};tx.oncomplete=()=>ok(next);tx.onabort=()=>no(Error(conflict?"別の画面で更新されました。再読み込みしてください":"端末内保存に失敗しました"));tx.onerror=()=>no(Error("端末内保存に失敗しました"))})},
  // Cache is separate from the backup contract, but fenced by the same record revision.
  readWeather(expected){return weatherTx(db,expected)},
+ clearWeather(expected){return weatherTx(db,expected,{clear:true,next:null})},
  writeWeather(expected,weatherRevision,snapshot){const next=snapshot===null?null:{revision:newId(),snapshot:validateWeatherSnapshot(snapshot)};return weatherTx(db,expected,{weatherRevision,next})},
  close(){db.close()}
  })}})}
@@ -46,7 +47,7 @@ function weatherTx(db,expected,write){return new Promise((ok,no)=>{
  r.onsuccess=()=>{if(!r.result?.active||r.result.revision!==expected){reason="別の画面で記録が更新されました。再読み込みしてください";tx.abort();return}
   const q=s.get(WEATHER_KEY);q.onsuccess=()=>{try{
    const old=q.result??null;
-   if(write){if((old?.revision??null)!==write.weatherRevision){reason="別の画面で気象キャッシュが更新されました。再試行してください";tx.abort();return}
+   if(write){if(!write.clear&&(old?.revision??null)!==write.weatherRevision){reason="別の画面で気象キャッシュが更新されました。再試行してください";tx.abort();return}
     if(write.next===null)s.delete(WEATHER_KEY);else s.put(write.next,WEATHER_KEY);result=write.next;
    }else if(old){if(!/^[0-9a-f]{32}$/.test(old.revision))throw Error("気象キャッシュの形式が不正です");result={revision:old.revision,snapshot:validateWeatherSnapshot(old.snapshot)}}else result=null;
   }catch(e){reason=e.message;tx.abort()}};

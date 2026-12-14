@@ -1,8 +1,9 @@
 import {openLocalStore,newId,exportBackup,importBackup} from "./local-store.mjs";
 import {prepareLocalDraft,confirmLocalDraft,readinessPreview} from "./ai-local.mjs";
 import {REGIONS,getRegion,createWeatherCache,syncWeather} from "./weather-sync.mjs";
-import {MARKS,ratingOf} from "./timeline.mjs";
-import {renderRecordTrend,renderWeatherPreview} from "./timeline-view.mjs";
+import {MARKS,ratingOf,PILOT_REGION,PILOT_START,PILOT_END} from "./timeline.mjs";
+import {fetchArchive} from "./weather.mjs";
+import {renderRecordTrend,renderWeatherPreview,renderPublicPilot} from "./timeline-view.mjs";
 import {prepareScheduled} from "./analysis-quality.mjs";
 import {symptoms,initialFactors,toggleSymptom,normalizeTag,makeRecord,hasSymptoms,summarize,filterRecords,overallLabels,overallSummary} from "./model.mjs";
 const $=id=>document.getElementById(id);
@@ -55,6 +56,13 @@ async function requestWeather(){
  finally{clearTimeout(timeout);if(generation===weatherGeneration){weatherAbort=null;if(weatherPending){weatherPending=false;requestWeather()}}}
 }
 $("weatherEnable").onchange=()=>{if($("weatherEnable").checked){weatherEnabled=true;requestWeather()}else stopWeather()};$("weatherRetry").onclick=()=>{if(weatherEnabled)requestWeather();else $("weatherStatus").textContent="先に自動補完を有効にしてください"};
+$("weatherClear").onclick=async()=>{
+ if(busy||!confirm("気象キャッシュだけを削除しますか？体調記録は残ります。"))return;
+ stopWeather();busy=true;storeUI();$("weatherClear").disabled=true;
+ try{if(persistent)await store.clearWeather(revision);weatherCache.clear();$("weatherStatus").textContent="気象キャッシュを削除しました"}
+ catch{$("weatherStatus").textContent="削除を確認できません。再読み込みして再試行してください"}
+ finally{busy=false;storeUI();$("weatherClear").disabled=false}
+};
 window.addEventListener("online",()=>requestWeather());document.addEventListener("visibilitychange",()=>{if(!document.hidden)requestWeather()});
 
 $("enableStorage").onclick=async()=>{if(busy||persistent||records.length)return;try{await change(content(),{active:true});$("storageStatus").textContent="端末内保存を有効にしました（架空データのみ）"}catch(e){$("storageStatus").textContent=e.message}};
@@ -94,6 +102,16 @@ function bounceButton(target){
 }
 document.addEventListener("click",event=>{const target=event.target instanceof Element?event.target.closest("button"):null;if(target?.isConnected&&!target.classList.contains("choice"))bounceButton(target)});
 reducedMotion.addEventListener?.("change",()=>{if(reducedMotion.matches)for(const button of document.querySelectorAll("button"))buttonMotions.get(button)?.cancel()});
+let pilotRows=null;
+$("publicPilotLoad").onclick=async()=>{
+ if($("publicPilotLoad").disabled)return;
+ $("publicPilotLoad").disabled=true;$("publicPilotStatus").textContent="札幌の過去気象を取得中";
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+ try{const batch=await fetchArchive(getRegion(PILOT_REGION),PILOT_START,PILOT_END,{signal:controller.signal});if(controller.signal.aborted)throw Error("timeout");pilotRows=batch.rows;renderPublicPilot($("publicPilotChart"),pilotRows,Number($("publicPilotPeriod").value));$("publicPilotStatus").textContent="取得完了（気象はERA5推定値・体調は架空）"}
+ catch{$("publicPilotStatus").textContent="取得できませんでした。再試行できます"}
+ finally{clearTimeout(timer);$("publicPilotLoad").disabled=false}
+};
+$("publicPilotPeriod").onchange=()=>{if(pilotRows)renderPublicPilot($("publicPilotChart"),pilotRows,Number($("publicPilotPeriod").value))};
 $("weatherPreviewPeriod").onchange=()=>renderWeatherPreview($("weatherPreviewChart"),Number($("weatherPreviewPeriod").value));
 $("recordTrendPeriod").onchange=()=>renderRecordTrend($("recordTrend"),records,Number($("recordTrendPeriod").value));
 renderWeatherPreview($("weatherPreviewChart"),Number($("weatherPreviewPeriod").value));

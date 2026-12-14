@@ -24,3 +24,15 @@ export function previewData(days=7){
  const weather=[],records=[];for(let at=start;at<end;at+=HOUR){const i=(at-Date.UTC(2024,0,1))/HOUR,phase=i%72;weather.push({at:new Date(at).toISOString(),region_id:regionId,source:SOURCE,model:MODEL,pressure_msl:i>=104&&i<109?null:Math.round((1014+5*Math.cos(i/16)-2*Math.sin(i/8))*10)/10,weather_code:phase<24?0:phase<48?3:61});if(i%24===0||i%24===12)records.push({observed_at:new Date(at).toISOString(),region_id:regionId,condition:{overall:["good","normal","bad","normal","good"][Math.floor(i/12)%5],symptoms:[],severity:null}})}
  return projectTimeline(records,weather,{start,end,regionId});
 }
+
+/* Fixed public place and period. Never uses the person's records or location. */
+export const PILOT_REGION="sapporo",PILOT_START="2024-01-15",PILOT_END="2024-01-21";
+export function publicPilotData(weather,days=7){
+ if(![1,3,7].includes(days))throw Error("Invalid pilot period");
+ const end=Date.parse(PILOT_END+"T00:00:00Z")+DAY,start=end-days*DAY,records=[];
+ for(let at=start+8*HOUR;at<end;at+=12*HOUR){
+  const i=Math.floor((at-Date.parse(PILOT_START+"T00:00:00Z"))/(12*HOUR));
+  records.push({observed_at:new Date(at).toISOString(),region_id:PILOT_REGION,condition:{overall:["normal","good","normal","bad","good"][i%5],symptoms:[],severity:null}});
+ }
+ return projectTimeline(records,weather,{start,end,regionId:PILOT_REGION});
+}
