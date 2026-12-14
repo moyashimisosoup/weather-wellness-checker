@@ -9,6 +9,13 @@ function localSlot(r){
  const t=timestamp(r.observed_at);if(!Number.isFinite(t)||typeof r.time_zone!=="string"||!r.time_zone)return null;
  try{const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:r.time_zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(t).map(p=>[p.type,p.value]));const day=parts.year+"-"+parts.month+"-"+parts.day;return {day,slot:+parts.hour<12?"am":"pm"}}catch{return null}
 }
+// UI counts observations, not validated analytical samples. Same recorded-local slots as prepareScheduled.
+export function scheduledSlotStatus(records,observed,timeZone,excludeId=null){
+ const t=new Date(observed);if(!observed||!Number.isFinite(t.getTime()))return null;
+ const current=localSlot({observed_at:t.toISOString(),time_zone:timeZone});if(!current)return null;
+ const counts={am:0,pm:0};for(const r of records){if(r.entry_type!=="scheduled"||r.record_id===excludeId)continue;const slot=localSlot(r);if(slot?.day===current.day)counts[slot.slot]++}
+ return {...current,counts};
+}
 const rating=r=>{const v=r.condition?.overall;return typeof v==="string"&&Object.hasOwn(overallLabels,v)?v:null};
 export function validateOutcomeSelection(outcomeKind,symptom=null){if(!["symptom","overall_bad"].includes(outcomeKind)||outcomeKind==="overall_bad"&&symptom!==null||symptom!==null&&(!symptoms.includes(symptom)||symptom==="症状なし"))throw Error("Invalid outcome selection")}
 export function observationOutcome(r,symptom=null,outcomeKind="symptom"){if(outcomeKind==="overall_bad"){const v=rating(r);return v===null?null:v==="bad"}const s=r.condition?.symptoms;if(!validSymptoms(s))return null;return s.includes("症状なし")?false:!symptom||s.includes(symptom)?true:null}

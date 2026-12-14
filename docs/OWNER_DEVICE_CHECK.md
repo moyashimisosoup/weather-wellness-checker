@@ -11,3 +11,7 @@ Museで受け取った架空の全体体調入力案と通常アプリの入力�
 6. 連携操作数・面倒さ・画面の印象を報告。JSON手渡しで満足なら同期は保留、自動化が必要ならSYNC/AUTH既存資産を別評価。実機試験結果とCIは区別する。
 ## 評価公開ゲート
 明示承認後、標準テンプレートに従いpages.ymlを追加（配信内容はstage-evaluation.mjsの出力のみ）、CI・対象HEAD確認、承認済み管理経路でSource=workflowを設定し読戻し、Deploy実行、URL/HTTPS/subpath/公開固定日API（実健康情報なし）を確認。未設定の資格情報を生成/拡大しない。現時点で設定・deploy・公開URLの存在は確認していない。
+
+## 2026-12-14 更新：公開評価版と日常記録
+旧記載の「Pages未設定」は当時の記録。PR #27 の公開は [Pages 49235999596](https://github.com/moyashimisosoup/weather-wellness-checker/actions/runs/49235999596) success、main 2570b1b、[main CI 49235999540](https://github.com/moyashimisosoup/weather-wellness-checker/actions/runs/49235999540) success。公開URL: https://moyashimisosoup.github.io/weather-wellness-checker/ 。所有者の実機での表示・実APIは別検収。
+定時記録UIの次版が公開されたら、架空内容で「定時」を選び午前と午後の記録を1件ずつ登録（日時変更で試験可）。同じ枠の記録あり表示、編集時は対象記録自身を除外すること、随時は定時件数に含めないことを確認。保存後は随時に戻る。画面は気象を見せず、分析の準備状況とは区別する。実健康情報はまだ入力しない。
