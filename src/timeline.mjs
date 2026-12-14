@@ -12,7 +12,7 @@ export function projectTimeline(records,weather,{start,end,regionId=null}){
  const indexed=new Map();
  if(regionId!==null)for(const w of weather){const t=Date.parse(w.at);if(w.region_id!==regionId||w.source!==SOURCE||w.model!==MODEL||!Number.isFinite(t)||t%HOUR||t<start||t>=end)continue;if(indexed.has(t))throw Error("Duplicate weather hour");indexed.set(t,w)}
  const hours=[],segments=[];let segment=[];
- for(let at=start;at<end;at+=HOUR){const w=indexed.get(at),pressure=Number.isFinite(w?.pressure_msl)?w.pressure_msl:null;hours.push({at,pressure,weather:weatherLabel(w?.weather_code)});if(pressure===null){if(segment.length)segments.push(segment);segment=[]}else segment.push({at,pressure})}
+ for(let at=start;at<end;at+=HOUR){const w=indexed.get(at),pressure=Number.isFinite(w?.pressure_msl)?w.pressure_msl:null;hours.push({at,pressure,temperature:Number.isFinite(w?.temperature_2m)?w.temperature_2m:null,humidity:Number.isFinite(w?.relative_humidity_2m)?w.relative_humidity_2m:null,precipitation:Number.isFinite(w?.precipitation)?w.precipitation:null,weather:weatherLabel(w?.weather_code)});if(pressure===null){if(segment.length)segments.push(segment);segment=[]}else segment.push({at,pressure})}
  if(segment.length)segments.push(segment);
  const values=segments.flat().map(x=>x.pressure);const center=values.length?(Math.min(...values)+Math.max(...values))/2:1013;
  const low=values.length?Math.floor(Math.min(center-2,...values)/2)*2:1010,high=values.length?Math.ceil(Math.max(center+2,...values)/2)*2:1016;
@@ -21,7 +21,7 @@ export function projectTimeline(records,weather,{start,end,regionId=null}){
 }
 export function previewData(days=7){
  if(![1,3,7].includes(days))throw Error("Invalid preview period");const end=Date.UTC(2024,0,8),start=end-days*DAY,regionId="synthetic";
- const weather=[],records=[];for(let at=start;at<end;at+=HOUR){const i=(at-Date.UTC(2024,0,1))/HOUR,phase=i%72;weather.push({at:new Date(at).toISOString(),region_id:regionId,source:SOURCE,model:MODEL,pressure_msl:i>=104&&i<109?null:Math.round((1014+5*Math.cos(i/16)-2*Math.sin(i/8))*10)/10,weather_code:phase<24?0:phase<48?3:61});if(i%24===0||i%24===12)records.push({observed_at:new Date(at).toISOString(),region_id:regionId,condition:{overall:["good","normal","bad","normal","good"][Math.floor(i/12)%5],symptoms:[],severity:null}})}
+ const weather=[],records=[];for(let at=start;at<end;at+=HOUR){const i=(at-Date.UTC(2024,0,1))/HOUR,phase=i%72;weather.push({at:new Date(at).toISOString(),region_id:regionId,source:SOURCE,model:MODEL,pressure_msl:i>=104&&i<109?null:Math.round((1014+5*Math.cos(i/16)-2*Math.sin(i/8))*10)/10,temperature_2m:i>=104&&i<109?null:Math.round((8+3*Math.sin((i-6)*Math.PI/12))*10)/10,relative_humidity_2m:i>=104&&i<109?null:Math.round(65+15*Math.cos(i/8)),precipitation:i>=104&&i<109?null:phase<48?0:0.8,weather_code:i>=104&&i<109?null:phase<24?0:phase<48?3:61});if(i%24===0||i%24===12)records.push({observed_at:new Date(at).toISOString(),region_id:regionId,condition:{overall:["good","normal","bad","normal","good"][Math.floor(i/12)%5],symptoms:[],severity:null}})}
  return projectTimeline(records,weather,{start,end,regionId});
 }
 
@@ -35,4 +35,10 @@ export function publicPilotData(weather,days=7){
   records.push({observed_at:new Date(at).toISOString(),region_id:PILOT_REGION,condition:{overall:["normal","good","normal","bad","good"][i%5],symptoms:[],severity:null}});
  }
  return projectTimeline(records,weather,{start,end,regionId:PILOT_REGION});
+}
+
+/* Select a real hourly slot, including missing hours. Right boundary is exclusive. */
+export function hourIndexAtFraction(hours,fraction){
+ if(!Number.isInteger(hours)||hours<1||!Number.isFinite(fraction))throw Error("Invalid selection");
+ return Math.min(hours-1,Math.max(0,Math.round(fraction*hours)));
 }

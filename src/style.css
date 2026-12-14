@@ -61,3 +61,20 @@ nav{padding-bottom:calc(5px + env(safe-area-inset-bottom,0px))}
 .rating-distribution span{min-width:0}.distribution-good{background:#507C9D}.distribution-normal{background:#A9BAC4}.distribution-bad{background:#ED897C}.distribution-unknown{background:#D9DFE2}
 .rating-good-text{color:#426C8C}.rating-bad-text{color:#98574E}
 .chart-weather{font-size:10px}
+
+
+/* Hourly crosshair: shared by the existing SVG weather panels. */
+#publicPilotChart svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible;margin-top:12px}
+.chart-interactive{position:relative;min-width:0}
+.chart-cursor-hit{cursor:crosshair;touch-action:pan-y}
+.chart-cursor-hit:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.chart-crosshair{stroke:#526775;stroke-width:1.1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.chart-cursor-dot{fill:#FFFEFA;stroke:var(--primary);stroke-width:1.8}
+.chart-tooltip{position:absolute;top:6px;right:4px;z-index:1;width:max-content;max-width:calc(100% - 8px);min-width:125px;padding:7px 9px;border:1px solid #9EB5C4;border-radius:11px;background:rgba(255,254,250,.92);color:#233F55;font-size:12px;line-height:1.45;pointer-events:none;box-shadow:0 2px 8px #233F551A;font-variant-numeric:tabular-nums}
+.chart-tooltip.cursor-left{right:auto;left:4px}
+.cursor-date{display:block;margin-bottom:3px;font-size:12px;color:#426C8C}
+.cursor-values>div{display:flex;justify-content:space-between;gap:8px}
+.cursor-values b{font-weight:600}
+.chart-cursor-controls{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.chart-cursor-controls .fieldnote{flex:1;min-width:112px;font-size:11px}
+.chart-cursor-clear{font-size:12px;min-height:44px;padding:4px 9px;flex:none}

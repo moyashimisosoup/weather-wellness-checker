@@ -1,5 +1,5 @@
 // SVG rendering with DOM methods; no innerHTML and no external chart library.
-import {HOUR,DAY,MARKS,LABELS,projectTimeline,previewData,publicPilotData} from "./timeline.mjs";
+import {HOUR,DAY,MARKS,LABELS,projectTimeline,previewData,publicPilotData,hourIndexAtFraction} from "./timeline.mjs";
 const NS="http://www.w3.org/2000/svg",W=340,L=38,R=10;
 const color={good:"#426C8C",normal:"#526775",bad:"#A6574D",unknown:"#7C8790"};
 function node(tag,attrs={},text){const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(text!==undefined)e.textContent=text;return e}
@@ -43,7 +43,7 @@ export function drawTimeline(container,data,{weather=false,zone="Asia/Tokyo",pub
  // Plot events in time bins only to avoid unreadable overlaps, retaining counts.
  const bins=new Map();for(const o of data.observations){const i=ratings.indexOf(o.rating),bin=Math.floor((o.at-data.start)/(data.end-data.start)*48),key=i+"|"+bin;const b=bins.get(key)||{i,bin,n:0,at:o.at};b.n++;bins.set(key,b)}
  for(const b of bins.values()){const k=ratings[b.i],px=b.n===1?x(b.at):L+(b.bin+.5)/48*(W-L-R),py=top+lanes*(b.i+.5);const e=node("text",{x:px,y:py+4,"text-anchor":"middle",fill:color[k],"font-size":13,"font-weight":700},b.n===1?MARKS[k]:String(b.n));e.append(node("title",{},LABELS[k]+" "+b.n+"件"));svg.append(e)}
- container.append(svg);
+ if(weather)attachWeatherCursor(container,svg,data,{x,bottom,zone});else container.append(svg);
  const legend=elem("p",Object.keys(MARKS).map(k=>MARKS[k]+" "+LABELS[k]+" "+data.counts[k]+"件").join("　"),"chart-legend");container.append(legend);
  container.append(elem("p",zone+" 表示・点は記録時刻。密集した記録は同じ区間の件数で表示。"+(weather?" 気圧 "+data.covered+"/"+data.hours.length+"時間（"+(publicPilot?"ERA5推定値":"架空")+"・欠測は線を切断）。天気は代表時刻の表示。":""),"fieldnote"));
 }
@@ -51,3 +51,60 @@ export function renderRecordTrend(container,records,days=7){if(![1,3,7].includes
 export function renderWeatherPreview(container,days){drawTimeline(container,previewData(days),{weather:true})}
 
 export function renderPublicPilot(container,rows,days){drawTimeline(container,publicPilotData(rows,days),{weather:true,publicPilot:true})}
+
+/* One shared cursor for real public-pilot and fully synthetic weather charts.
+ * No interpolation, no fetching, no modification of observations.
+ */
+function attachWeatherCursor(container,svg,data,{x,bottom,zone}){
+ const wrap=elem("div",undefined,"chart-interactive"),tip=elem("div",undefined,"chart-tooltip");
+ tip.hidden=true;tip.setAttribute("aria-hidden","true");
+ const date=elem("strong",undefined,"cursor-date"),values=elem("div",undefined,"cursor-values");
+ tip.append(date,values);
+ const line=node("line",{class:"chart-crosshair",x1:L,x2:L,y1:18,y2:bottom,visibility:"hidden","pointer-events":"none"});
+ const dot=node("circle",{class:"chart-cursor-dot",r:3.6,visibility:"hidden","pointer-events":"none"});
+ const hit=node("rect",{x:L,y:12,width:W-L-R,height:bottom-12,fill:"transparent",class:"chart-cursor-hit",tabindex:0,role:"slider","aria-label":"気象の時間選択","aria-valuemin":0,"aria-valuemax":data.hours.length-1,"aria-valuenow":0,"aria-valuetext":"未選択。左右キーで1時間移動"});
+ svg.append(line,dot,hit);
+ // The SVG contains an interactive control, so do not flatten it to role=img.
+ svg.setAttribute("role","group");
+ wrap.append(svg,tip);container.append(wrap);
+ const controls=elem("div",undefined,"chart-cursor-controls");
+ const help=elem("span","タップ・スライド／左右キーで時刻を選択","fieldnote");
+ const clear=elem("button","選択解除","chart-cursor-clear");clear.type="button";clear.disabled=true;
+ controls.append(help,clear);container.append(controls);
+ let index=0,pinned=false,active=null,shown=false;
+ const fullDate=new Intl.DateTimeFormat("ja-JP",{timeZone:zone,month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+ const fmt=(n,unit,digits=1)=>Number.isFinite(n)?n.toFixed(digits)+unit:"未取得";
+ function select(i){
+  index=Math.max(0,Math.min(data.hours.length-1,i));const h=data.hours[index],px=x(h.at);
+  line.setAttribute("x1",px);line.setAttribute("x2",px);line.setAttribute("visibility","visible");
+  if(Number.isFinite(h.pressure)){dot.setAttribute("cx",px);dot.setAttribute("cy",108-(h.pressure-data.low)/(data.high-data.low)*84);dot.setAttribute("visibility","visible")}else dot.setAttribute("visibility","hidden");
+  date.textContent=fullDate.format(h.at);
+  const rows=[["気圧",fmt(h.pressure," hPa")],["気温",fmt(h.temperature," ℃")],["湿度",fmt(h.humidity," %",0)],["降水",fmt(h.precipitation," mm")],["天気",h.weather]];
+  values.replaceChildren(...rows.map(([k,value])=>{const row=elem("div");row.append(elem("span",k),elem("b",value));return row}));
+  // Place the bubble on the opposite side of the chart, not outside the card.
+  tip.classList.toggle("cursor-left",px>(L+W-R)/2);
+  tip.hidden=false;shown=true;clear.disabled=false;
+  hit.setAttribute("aria-valuenow",index);
+  hit.setAttribute("aria-valuetext",date.textContent+"、"+rows.map(r=>r.join(" ")).join("、"));
+ }
+ function hide(){pinned=false;shown=false;line.setAttribute("visibility","hidden");dot.setAttribute("visibility","hidden");tip.hidden=true;clear.disabled=true;hit.setAttribute("aria-valuetext","未選択。左右キーで1時間移動")}
+ function pointerIndex(e){const box=hit.getBoundingClientRect();return box.width>0?hourIndexAtFraction(data.hours.length,(e.clientX-box.left)/box.width):index}
+ hit.addEventListener("pointerdown",e=>{
+  if(e.pointerType==="mouse"&&e.button!==0)return;
+  if(active!==null)return;
+  pinned=true;active=e.pointerId;select(pointerIndex(e));
+  if(e.pointerType!=="mouse")try{hit.setPointerCapture(e.pointerId)}catch{}
+ });
+ hit.addEventListener("pointermove",e=>{if(active===e.pointerId||active===null&&e.pointerType==="mouse")select(pointerIndex(e))});
+ function end(e){if(active===e.pointerId)active=null}
+ hit.addEventListener("pointerup",e=>{if(active===e.pointerId)select(pointerIndex(e));end(e)});
+ hit.addEventListener("pointercancel",end);hit.addEventListener("lostpointercapture",end);
+ hit.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"){end(e);if(!pinned)hide()}});
+ hit.addEventListener("focus",()=>{if(!shown)select(index)});
+ hit.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){e.preventDefault();hide();return}
+  const next={ArrowLeft:index-1,ArrowDown:index-1,ArrowRight:index+1,ArrowUp:index+1,Home:0,End:data.hours.length-1,PageUp:index+24,PageDown:index-24}[e.key];
+  if(next===undefined)return;e.preventDefault();pinned=true;select(next);
+ });
+ clear.addEventListener("click",hide);
+}
