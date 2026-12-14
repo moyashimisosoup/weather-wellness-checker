@@ -1,5 +1,5 @@
 // SVG rendering with DOM methods; no innerHTML and no external chart library.
-import {HOUR,DAY,MARKS,LABELS,projectTimeline,previewData} from "./timeline.mjs";
+import {HOUR,DAY,MARKS,LABELS,projectTimeline,previewData,publicPilotData} from "./timeline.mjs";
 const NS="http://www.w3.org/2000/svg",W=340,L=38,R=10;
 const color={good:"#426C8C",normal:"#526775",bad:"#A6574D",unknown:"#7C8790"};
 function node(tag,attrs={},text){const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(text!==undefined)e.textContent=text;return e}
@@ -21,11 +21,11 @@ function weatherIcon(kind,x,y,size){
  return g;
 }
 const dateLabel=(t,zone)=>new Intl.DateTimeFormat("ja-JP",{timeZone:zone,month:"numeric",day:"numeric",hour:"2-digit",hourCycle:"h23"}).format(t);
-export function drawTimeline(container,data,{weather=false,zone="Asia/Tokyo"}={}){
+export function drawTimeline(container,data,{weather=false,zone="Asia/Tokyo",publicPilot=false}={}){
  container.replaceChildren();
  const height=weather?282:158,top=weather?172:12,bottom=height-29;
- const svg=node("svg",{viewBox:"0 0 "+W+" "+height,role:"img","aria-label":weather?"架空の気圧と体調の推移":"体調記録の時系列"});
- svg.append(node("title",{},weather?"架空例：気圧と体調の推移":"体調の推移（記録時点）"));
+ const svg=node("svg",{viewBox:"0 0 "+W+" "+height,role:"img","aria-label":weather?(publicPilot?"公開地点の過去気象と架空体調":"架空の気圧と体調の推移"):"体調記録の時系列"});
+ svg.append(node("title",{},weather?(publicPilot?"実気象・架空体調の評価例":"架空例：気圧と体調の推移"):"体調の推移（記録時点）"));
  const x=t=>L+(t-data.start)/(data.end-data.start)*(W-L-R);
  const label=(px,py,t,anchor="start",cls="chart-label")=>node("text",{x:px,y:py,"text-anchor":anchor,class:cls},t);
  for(let i=0;i<=2;i++){const t=data.start+(data.end-data.start)*i/2,px=x(t);svg.append(node("line",{x1:px,y1:weather?18:top,x2:px,y2:bottom,class:"chart-grid"}),label(px,height-7,dateLabel(t,zone),i===0?"start":i===2?"end":"middle"))}
@@ -45,7 +45,9 @@ export function drawTimeline(container,data,{weather=false,zone="Asia/Tokyo"}={}
  for(const b of bins.values()){const k=ratings[b.i],px=b.n===1?x(b.at):L+(b.bin+.5)/48*(W-L-R),py=top+lanes*(b.i+.5);const e=node("text",{x:px,y:py+4,"text-anchor":"middle",fill:color[k],"font-size":13,"font-weight":700},b.n===1?MARKS[k]:String(b.n));e.append(node("title",{},LABELS[k]+" "+b.n+"件"));svg.append(e)}
  container.append(svg);
  const legend=elem("p",Object.keys(MARKS).map(k=>MARKS[k]+" "+LABELS[k]+" "+data.counts[k]+"件").join("　"),"chart-legend");container.append(legend);
- container.append(elem("p",zone+" 表示・点は記録時刻。密集した記録は同じ区間の件数で表示。"+(weather?" 気圧 "+data.covered+"/"+data.hours.length+"時間（架空・欠測は線を切断）。天気は代表時刻の表示。":""),"fieldnote"));
+ container.append(elem("p",zone+" 表示・点は記録時刻。密集した記録は同じ区間の件数で表示。"+(weather?" 気圧 "+data.covered+"/"+data.hours.length+"時間（"+(publicPilot?"ERA5推定値":"架空")+"・欠測は線を切断）。天気は代表時刻の表示。":""),"fieldnote"));
 }
 export function renderRecordTrend(container,records,days=7){if(![1,3,7].includes(days))throw Error("Invalid period");const times=records.map(r=>Date.parse(r.observed_at)).filter(Number.isFinite);if(!times.length){const end=(Math.floor(Date.now()/HOUR)+1)*HOUR,zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";drawTimeline(container,projectTimeline([],[],{start:end-days*DAY,end}),{zone});container.append(elem("p","記録すると、ここに○△×が並びます。","chart-empty"));return}const end=(Math.floor(Math.max(...times)/HOUR)+1)*HOUR;const data=projectTimeline(records,[],{start:end-days*DAY,end});const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";drawTimeline(container,data,{zone})}
 export function renderWeatherPreview(container,days){drawTimeline(container,previewData(days),{weather:true})}
+
+export function renderPublicPilot(container,rows,days){drawTimeline(container,publicPilotData(rows,days),{weather:true,publicPilot:true})}

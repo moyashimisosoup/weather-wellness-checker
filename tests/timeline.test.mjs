@@ -5,3 +5,11 @@ const rec=(i,overall,region_id="tokyo")=>({observed_at:new Date(start+i*HOUR).to
 test("weather time gaps split segments, no invented readings or mixed-region data",()=>{const d=projectTimeline([rec(0,"good"),rec(1,null),rec(2,"bad","osaka")],[row(0),row(1,1012),row(2,null),row(3,1014),row(4,999,{region_id:"osaka"}),row(5,999,{model:"other"})],opts);assert.equal(d.hours.length,24);assert.deepEqual(d.segments.map(s=>s.length),[2,1]);assert.equal(d.covered,3);assert.deepEqual(d.counts,{good:1,normal:0,bad:0,unknown:1});assert.equal(d.hours[2].pressure,null);assert.equal(d.hours[4].weather,"未取得");assert.throws(()=>projectTimeline([], [row(0),row(0)],opts))});
 test("record-only mode never accepts weather; end exclusive and valid range",()=>{const d=projectTimeline([rec(0,"normal"),rec(23,"bad"),rec(24,"good")],[row(0)],{start,end});assert.equal(d.covered,0);assert.equal(d.observations.length,2);assert.equal(d.counts.normal,1);assert.equal(d.counts.bad,1);assert.throws(()=>projectTimeline([],[],{start,end:start+8*DAY}));assert.equal(ratingOf(rec(1,"__proto__")),"unknown")});
 test("fixed synthetic preview is deterministic, finite and independent of records",()=>{const a=previewData(7);assert.deepEqual(a,previewData(7));assert.equal(a.hours.length,168);assert.equal(a.covered,163);assert.equal(a.segments.length,2);assert.equal(a.observations.length,14);assert.ok(a.high>a.low);assert.equal(previewData(1).hours.length,24);assert.throws(()=>previewData(2));assert.equal(weatherLabel(95),"雷");assert.equal(weatherLabel(null),"未取得")});
+
+test("fixed public pilot never uses user records and does not mix weather regions",async()=>{
+ const {publicPilotData,PILOT_REGION,PILOT_START}=await import("../src/timeline.mjs");
+ const {SOURCE,MODEL}=await import("../src/weather.mjs");
+ const at=PILOT_START+"T00:00:00.000Z";
+ const x=publicPilotData([{at,region_id:PILOT_REGION,source:SOURCE,model:MODEL,pressure_msl:1010,weather_code:0},{at,region_id:"tokyo",source:SOURCE,model:MODEL,pressure_msl:999,weather_code:3}],7);
+ assert.equal(x.covered,1);assert.equal(x.hours[0].pressure,1010);assert.equal(x.observations.length,14);assert.equal(publicPilotData([],1).observations.length,2);assert.throws(()=>publicPilotData([],2));
+});
