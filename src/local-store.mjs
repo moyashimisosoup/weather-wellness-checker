@@ -1,7 +1,7 @@
 import {makeRecord,symptoms,validOverall} from "./model.mjs";
-import {getRegion} from "./weather-sync.mjs";
+import {getRegion,validateWeatherSnapshot} from "./weather-sync.mjs";
 export const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
-const DB="wwc-local-trial", STORE="state", KEY="snapshot";
+const DB="wwc-local-trial", STORE="state", KEY="snapshot", WEATHER_KEY="weather-v1";
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const allowed=(x,keys)=>object(x)&&Object.keys(x).every(k=>keys.includes(k));
 const need=(ok,code)=>{if(!ok)throw Error(code)};
@@ -34,6 +34,22 @@ export function importBackup(raw){need(typeof raw==="string"&&new TextEncoder().
 export function openLocalStore(){
  return new Promise((resolve,reject)=>{if(!globalThis.indexedDB){reject(Error("端末内保存を利用できません"));return}const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE);req.onerror=()=>reject(Error("端末内保存を開けません"));req.onblocked=()=>reject(Error("別のタブを閉じてください"));req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>db.close();resolve({
  read(){return new Promise((ok,no)=>{const tx=db.transaction(STORE,"readonly"),q=tx.objectStore(STORE).get(KEY);let result;q.onsuccess=()=>{try{result=validateSnapshot(q.result)}catch(e){no(e);tx.abort()}};tx.oncomplete=()=>ok(result);tx.onabort=()=>no(Error("読込に失敗しました"));tx.onerror=()=>no(Error("読込に失敗しました"))})},
- write(expected,active,content){const next={revision:newId(),active,content:validateContent(content)};return new Promise((ok,no)=>{const tx=db.transaction(STORE,"readwrite"),s=tx.objectStore(STORE),q=s.get(KEY);let conflict=false;q.onsuccess=()=>{const current=q.result;if((current?.revision??null)!==expected){conflict=true;tx.abort();return}s.put(next,KEY)};tx.oncomplete=()=>ok(next);tx.onabort=()=>no(Error(conflict?"別の画面で更新されました。再読み込みしてください":"端末内保存に失敗しました"));tx.onerror=()=>no(Error("端末内保存に失敗しました"))})},
+ write(expected,active,content){const next={revision:newId(),active,content:validateContent(content)};return new Promise((ok,no)=>{const tx=db.transaction(STORE,"readwrite"),s=tx.objectStore(STORE),q=s.get(KEY);let conflict=false;q.onsuccess=()=>{const current=q.result;if((current?.revision??null)!==expected){conflict=true;tx.abort();return}s.put(next,KEY);if(!active)s.delete(WEATHER_KEY)};tx.oncomplete=()=>ok(next);tx.onabort=()=>no(Error(conflict?"別の画面で更新されました。再読み込みしてください":"端末内保存に失敗しました"));tx.onerror=()=>no(Error("端末内保存に失敗しました"))})},
+ // Cache is separate from the backup contract, but fenced by the same record revision.
+ readWeather(expected){return weatherTx(db,expected)},
+ writeWeather(expected,weatherRevision,snapshot){const next=snapshot===null?null:{revision:newId(),snapshot:validateWeatherSnapshot(snapshot)};return weatherTx(db,expected,{weatherRevision,next})},
  close(){db.close()}
  })}})}
+
+function weatherTx(db,expected,write){return new Promise((ok,no)=>{
+ const tx=db.transaction(STORE,write?"readwrite":"readonly"),s=tx.objectStore(STORE),r=s.get(KEY);let result,reason="気象キャッシュの処理に失敗しました";
+ r.onsuccess=()=>{if(!r.result?.active||r.result.revision!==expected){reason="別の画面で記録が更新されました。再読み込みしてください";tx.abort();return}
+  const q=s.get(WEATHER_KEY);q.onsuccess=()=>{try{
+   const old=q.result??null;
+   if(write){if((old?.revision??null)!==write.weatherRevision){reason="別の画面で気象キャッシュが更新されました。再試行してください";tx.abort();return}
+    if(write.next===null)s.delete(WEATHER_KEY);else s.put(write.next,WEATHER_KEY);result=write.next;
+   }else if(old){if(!/^[0-9a-f]{32}$/.test(old.revision))throw Error("気象キャッシュの形式が不正です");result={revision:old.revision,snapshot:validateWeatherSnapshot(old.snapshot)}}else result=null;
+  }catch(e){reason=e.message;tx.abort()}};
+ };
+ tx.oncomplete=()=>ok(result);tx.onabort=()=>no(Error(reason));tx.onerror=()=>no(Error(reason));
+})}
