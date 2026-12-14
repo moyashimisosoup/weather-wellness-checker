@@ -78,3 +78,48 @@ nav{padding-bottom:calc(5px + env(safe-area-inset-bottom,0px))}
 .chart-cursor-controls{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
 .chart-cursor-controls .fieldnote{flex:1;min-width:112px;font-size:11px}
 .chart-cursor-clear{font-size:12px;min-height:44px;padding:4px 9px;flex:none}
+
+/* Check-in: one primary question, optional detail revealed on demand. */
+header{gap:8px}header .logo{width:34px;height:34px}header h1{font-size:16px;font-weight:650}#storageMode{margin:4px 0 8px;font-size:11px}
+#record .datecard{justify-content:center;margin:0 0 2px}
+#record .date-edit{display:flex;align-items:center;justify-content:center;gap:9px;color:#526775;text-decoration:none;margin:0;padding:4px 12px;min-height:44px}
+#record .datecard span,#record .datecard strong{font-size:13px;letter-spacing:0;font-weight:500}
+#record .datecard .date-edit-icon{font-size:18px}
+#record .checkin-hero{border:none;background:transparent;text-align:center;padding:14px 0 20px;margin:0}
+.checkin-hero .chicken{width:84px;height:84px;margin:4px auto 12px;display:block}
+.checkin-hero h2{font-size:23px;font-weight:650;letter-spacing:.03em;margin:0 0 23px}
+#overall{gap:10px}
+#overall .overall-choice{position:relative;display:flex;flex-direction:column;gap:8px;min-height:100px;border-radius:23px;padding:12px 4px;font-weight:600;font-size:15px}
+#overall .hero-mark{font-size:34px;line-height:1;display:block;font-weight:500}
+#overall .overall-choice[data-rating="good"] .hero-mark{color:#426C8C}
+#overall .overall-choice[data-rating="normal"] .hero-mark{color:#70828E}
+#overall .overall-choice[data-rating="bad"] .hero-mark{color:#A6574D}
+#overall .overall-choice .tick{position:absolute;right:8px;top:5px;font-size:12px}
+#overall .overall-choice[aria-pressed=true]{background:#DCE9F2;border-color:#507C9D}
+#overall .overall-choice[data-rating="bad"][aria-pressed=true]{background:#F9E8E3;border-color:#C17A6F}
+.optional-panel{padding:0 5px;margin:0 0 4px;border-top:1px solid #D5DFE4;min-width:0}
+.optional-panel>summary{color:#426C8C;justify-content:space-between;font-weight:550}
+.optional-panel>summary small{margin-left:auto;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.optional-panel>summary:after{margin-left:3px;flex:none}
+.optional-panel[open]{padding:0 5px 12px}
+#record #save{margin:12px 0 4px}
+#record .quiet-link{display:block;width:100%;margin-top:6px;background:transparent;border-color:transparent;box-shadow:none;color:#426C8C;font-size:13px}
+#record #feedback{justify-content:center}
+#analysisCounts>section{border-top:1px solid #D5DFE4;padding:12px 0}
+#analysisCounts>section h2{font-size:15px}
+#analysis .chart-card{border-color:#D5DFE4}
+#history .recordcard{border-color:#D5DFE4;border-radius:14px}
+#history .tags{gap:5px}#history .tags button{font-size:12px;padding:6px 10px}
+#settingsDialog{border-radius:20px}
+#settingsDialog>details{border-top:1px solid #D5DFE4;margin:5px 0}
+#settingsDialog.ai-mode>:not(#settingsTitle):not(#settingsSafety):not(#aiDetail):not(#closeSettings){display:none}
+#settingsDialog.ai-mode #aiDetail>summary{display:none}
+#settingsDialog.ai-mode #aiDetail{border:0;margin:0}
+.ai-progress{font-size:12px!important;color:#426C8C;letter-spacing:.04em;margin:8px 0 15px}
+.ai-guide h3{font-size:18px;margin:6px 0 15px}
+.ai-guide label{font-size:13px;color:#526775}
+.ai-guide .ai-help{margin-top:10px}
+.ai-guide #aiPreview{border-radius:12px;line-height:1.6;font-size:14px}
+.ai-guide #aiStepDone .chicken{display:block;margin:12px auto;width:72px;height:72px}
+.ai-guide #aiResult{overflow-wrap:anywhere}
+@media(max-width:360px){#overall{gap:6px}#overall .overall-choice{min-height:90px}.checkin-hero .chicken{width:68px;height:68px}.checkin-hero h2{font-size:21px;margin-bottom:18px}#record .checkin-hero{padding:6px 0 14px}}
