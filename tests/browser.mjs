@@ -61,7 +61,7 @@ async function publicPilotFlow(){
  await page.locator('[data-tab="analysis"]').click();assert.equal(calls.length,0);
  await page.locator("#publicPilotLoad").click();await page.waitForFunction(()=>document.getElementById("publicPilotStatus").textContent.includes("取得完了"));
  assert.equal(calls.length,1);assert.equal(calls[0].searchParams.get("latitude"),"43.06");assert.equal(calls[0].searchParams.get("start_date"),"2024-01-15");assert.equal(calls[0].searchParams.get("end_date"),"2024-01-21");
- assert.equal(await page.locator("#publicPilotChart .weather-icon").count(),7);assert.equal(await page.locator("#total").textContent(),"0件");
+ assert.equal(await page.locator("#publicPilotChart .weather-icon").count(),7);assert.equal(await page.locator("#total").textContent(),"0件");const hit=page.locator("#publicPilotChart .chart-cursor-hit"),tip=page.locator("#publicPilotChart .chart-tooltip");await hit.hover();assert.ok(await tip.isVisible());assert.match(await tip.textContent(),/1010\.0 hPa/);assert.match(await tip.textContent(),/1\.0 ℃/);await hit.focus();await page.keyboard.press("End");assert.equal(await hit.getAttribute("aria-valuenow"),"167");await page.keyboard.press("ArrowLeft");assert.equal(await hit.getAttribute("aria-valuenow"),"166");assert.equal(calls.length,1);
  await page.locator("#publicPilotPeriod").selectOption("1");assert.equal(await page.locator("#publicPilotChart .weather-icon").count(),4);assert.equal(calls.length,1);
  await page.locator('[data-tab="record"]').click();assert.equal(await page.locator("#publicPilotChart").isVisible(),false);
  await context.close();console.log("PASS fixed public historical pilot, no personal data and no implicit fetch");

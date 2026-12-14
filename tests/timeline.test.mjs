@@ -13,3 +13,11 @@ test("fixed public pilot never uses user records and does not mix weather region
  const x=publicPilotData([{at,region_id:PILOT_REGION,source:SOURCE,model:MODEL,pressure_msl:1010,weather_code:0},{at,region_id:"tokyo",source:SOURCE,model:MODEL,pressure_msl:999,weather_code:3}],7);
  assert.equal(x.covered,1);assert.equal(x.hours[0].pressure,1010);assert.equal(x.observations.length,14);assert.equal(publicPilotData([],1).observations.length,2);assert.throws(()=>publicPilotData([],2));
 });
+
+test("hour selection snaps and clamps; missing values stay unknown independently",async()=>{
+ const {hourIndexAtFraction}=await import("../src/timeline.mjs");
+ assert.equal(hourIndexAtFraction(24,0),0);assert.equal(hourIndexAtFraction(24,.51),12);assert.equal(hourIndexAtFraction(24,1),23);assert.equal(hourIndexAtFraction(24,-1),0);assert.throws(()=>hourIndexAtFraction(0,.5));
+ const d=projectTimeline([], [row(0,1010,{temperature_2m:-2.3,relative_humidity_2m:0,precipitation:0}),row(1,null,{temperature_2m:4})],opts);
+ assert.equal(d.hours[0].temperature,-2.3);assert.equal(d.hours[0].humidity,0);assert.equal(d.hours[0].precipitation,0);assert.equal(d.hours[1].pressure,null);assert.equal(d.hours[1].temperature,4);assert.equal(d.hours[2].temperature,null);
+ assert.equal(previewData(7).hours[104].temperature,null);
+});
