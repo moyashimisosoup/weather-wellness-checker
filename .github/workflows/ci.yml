@@ -19,8 +19,10 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
       - run: node tests/browser.mjs
       - run: node tests/staged-pages.browser.mjs
+      - run: node tests/reflection-trial.browser.mjs
       - run: node tests/mobile-layout.browser.mjs
       - run: node scripts/stage-evaluation.mjs "$RUNNER_TEMP/wwc-evaluation-site"
+      - run: node scripts/stage-reflection-trial.mjs "$RUNNER_TEMP/wwc-evaluation-site"
       - uses: actions/upload-artifact@v4
         with:
           name: synthetic-evaluation-site
