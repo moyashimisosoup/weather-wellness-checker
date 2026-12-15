@@ -9,6 +9,7 @@ const need=(ok,message)=>{if(!ok)throw Error(message)};
 function normalized(r){
  if(r.kind==="empty")return null;
  const s=r.snapshot;
+ if(!s.active)need(!s.content.records.length&&!s.content.receipts.length&&!s.content.reflections?.length&&s.content.defaultRegion==="","停止状態に記録が残っています。上書きしません。");
  return {revision:s.revision,active:s.active,version:r.kind==="v2"?2:1,content:r.kind==="v2"?s.content:{...s.content,reflections:[]}};
 }
 export function planUnifiedWrite(raw,expected,active,content,{now=Date.now(),allowMigration=false,forceV2=false,newRevision=newId()}={}){
