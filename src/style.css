@@ -204,3 +204,48 @@ nav [aria-current=page]{background:#E1EDF3;color:#234C69}
 .rhythm-slots span[data-current=true]{border-color:#507C9D}
 .rhythm-slots span[data-recorded=true]{background:#E1EDF3;color:#234C69}
 .rhythm-status .fieldnote{margin:7px 0 0;line-height:1.5}
+
+/* Audit: compact entry, consistent secondary controls and explicit continuation. */
+.page-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.subtle-count{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+#record .checkin-rhythm select{max-width:66%;font-size:13px;min-width:0}
+#record .optional-panel>summary{gap:8px}
+#record .optional-panel>summary small{max-width:50%}
+#record .quiet-link span{font-size:12px;color:var(--primary);margin-left:4px}
+#history .empty button{display:inline-flex;margin:8px auto;min-width:132px;justify-content:center}
+#history .tags .choice{min-height:44px}
+#history .recordcard .history-actions button{min-height:44px}
+#analysis .panel>summary{gap:8px}
+#analysis .panel>summary small{margin-left:auto;font-variant-numeric:tabular-nums}
+#analysis .panel>summary:after{margin-left:0}
+#settingsDialog .settings-data-actions{border-top:1px solid #D5DFE4;margin-top:18px;padding-top:6px}
+#settingsDialog .settings-data-actions .fieldnote{margin:0;font-size:12px}
+#settingsDialog .danger-outline{color:#98574E;border-color:#D4AEA7;background:#FFFEFA;box-shadow:none}
+#settingsDialog .ai-review-meta{border-top:1px solid #DDE5E6;margin-top:4px}
+#settingsDialog .ai-review-meta summary{font-size:12px}
+#aiReviewHeading:focus{outline:none}
+#aiPreview:empty,#aiResult:empty,#aiFileStatus:empty{display:none}
+#aiStepDone{padding-bottom:2px}
+@media(max-height:740px){
+ main{padding-top:10px}
+ #storageMode{margin:3px auto 4px}
+ #record .datecard{margin-top:0}
+ #record .checkin-hero{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:10px;padding:2px 0 14px}
+ .checkin-hero .chicken{width:48px;height:48px;margin:0;padding:5px}
+ .checkin-hero h2{margin:0;text-align:left;font-size:21px}
+ #overall{grid-column:1/-1}
+ #overall .overall-choice{min-height:86px;padding:8px 4px;gap:5px}
+ #overall .hero-mark{font-size:30px}
+ #record .checkin-rhythm{padding-block:2px}
+ #record #save{margin-top:10px}
+}
+@media(hover:hover) and (pointer:fine){nav button:not([aria-current=page]):hover{background:transparent;border-color:transparent;color:var(--primary);text-decoration:underline;text-underline-offset:3px}nav button[aria-current=page]:hover{background:var(--selected)}}
+#analysis .example-heading{font-size:15px;color:var(--muted);margin:22px 2px 10px;font-weight:600}
+#analysis #publicPilotStatus:empty{display:none}
+#analysis #publicPilotChart:empty{display:none}
+#settingsDialog #aiReviewActions{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+#settingsDialog #aiCommit{grid-column:1/-1}
+#settingsDialog #aiReviewActions button{min-height:44px}
+#settingsDialog #aiReviewActions #aiDiscard{color:#98574E}
+
+@media(prefers-reduced-motion:reduce){#overall .overall-choice{transition:none}}
