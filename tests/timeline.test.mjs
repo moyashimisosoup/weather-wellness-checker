@@ -21,3 +21,14 @@ test("hour selection snaps and clamps; missing values stay unknown independently
  assert.equal(d.hours[0].temperature,-2.3);assert.equal(d.hours[0].humidity,0);assert.equal(d.hours[0].precipitation,0);assert.equal(d.hours[1].pressure,null);assert.equal(d.hours[1].temperature,4);assert.equal(d.hours[2].temperature,null);
  assert.equal(previewData(7).hours[104].temperature,null);
 });
+
+test("long overview counts every observation, keeps missing pressure and partial windows",async()=>{
+ const {overviewTimeline,longPreviewData,pressureDelta}=await import("../src/timeline.mjs");
+ const p=longPreviewData(365);const bins=overviewTimeline(p.records,p.weather,{start:p.start,end:p.end,regionId:p.regionId});
+ assert.equal(bins.length,53);assert.equal(bins[0].expected,24);assert.equal(bins.reduce((n,b)=>n+b.expected,0),365*24);
+ assert.equal(bins.reduce((n,b)=>n+Object.values(b.counts).reduce((a,x)=>a+x,0),0),p.records.length);
+ assert.equal(bins.reduce((n,b)=>n+b.covered,0),365*24-5);
+ assert.deepEqual(longPreviewData(30).records,p.records.filter(r=>Date.parse(r.observed_at)>=p.end-30*DAY));
+ const no=overviewTimeline([],[],{start:p.end-30*DAY,end:p.end,stepDays:1});assert.equal(no.length,30);assert.ok(no.every(b=>b.mean===null&&b.covered===0));
+ const data=previewData(7);assert.equal(pressureDelta(data.hours,24,24),data.hours[24].pressure-data.hours[0].pressure);assert.equal(pressureDelta(data.hours,104,6),null);assert.equal(pressureDelta(data.hours,0,6),null);
+});

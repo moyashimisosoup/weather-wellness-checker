@@ -19,11 +19,14 @@ export function projectTimeline(records,weather,{start,end,regionId=null}){
  const counts={good:0,normal:0,bad:0,unknown:0};for(const o of observations)counts[o.rating]++;
  return {start,end,observations,hours,segments,low,high,counts,covered:values.length};
 }
-export function previewData(days=7){
- if(![1,3,7].includes(days))throw Error("Invalid preview period");const end=Date.UTC(2024,0,8),start=end-days*DAY,regionId="synthetic";
- const weather=[],records=[];for(let at=start;at<end;at+=HOUR){const i=(at-Date.UTC(2024,0,1))/HOUR,phase=i%72;weather.push({at:new Date(at).toISOString(),region_id:regionId,source:SOURCE,model:MODEL,pressure_msl:i>=104&&i<109?null:Math.round((1014+5*Math.cos(i/16)-2*Math.sin(i/8))*10)/10,temperature_2m:i>=104&&i<109?null:Math.round((8+3*Math.sin((i-6)*Math.PI/12))*10)/10,relative_humidity_2m:i>=104&&i<109?null:Math.round(65+15*Math.cos(i/8)),precipitation:i>=104&&i<109?null:phase<48?0:0.8,weather_code:i>=104&&i<109?null:phase<24?0:phase<48?3:61});if(i%24===0||i%24===12)records.push({observed_at:new Date(at).toISOString(),region_id:regionId,condition:{overall:["good","normal","bad","normal","good"][Math.floor(i/12)%5],symptoms:[],severity:null}})}
- return projectTimeline(records,weather,{start,end,regionId});
+export const PREVIEW_END=Date.UTC(2024,0,8),LONG_PERIODS=Object.freeze([30,90,365]);
+function syntheticSeries(start,end){
+ const regionId="synthetic";
+ const weather=[],records=[];for(let at=start;at<end;at+=HOUR){const i=(at-Date.UTC(2024,0,1))/HOUR,phase=((i%72)+72)%72;weather.push({at:new Date(at).toISOString(),region_id:regionId,source:SOURCE,model:MODEL,pressure_msl:i>=104&&i<109?null:Math.round((1014+5*Math.cos(i/16)-2*Math.sin(i/8))*10)/10,temperature_2m:i>=104&&i<109?null:Math.round((8+3*Math.sin((i-6)*Math.PI/12))*10)/10,relative_humidity_2m:i>=104&&i<109?null:Math.round(65+15*Math.cos(i/8)),precipitation:i>=104&&i<109?null:phase<48?0:0.8,weather_code:i>=104&&i<109?null:phase<24?0:phase<48?3:61});if(i%24===0||i%24===12)records.push({observed_at:new Date(at).toISOString(),region_id:regionId,condition:{overall:["good","normal","bad","normal","good"][((Math.floor(i/12)%5)+5)%5],symptoms:[],severity:null}})}
+ return {records,weather,regionId};
 }
+export function previewData(days=7){if(![1,3,7].includes(days))throw Error("Invalid preview period");const end=PREVIEW_END,start=end-days*DAY;const {records,weather,regionId}=syntheticSeries(start,end);return projectTimeline(records,weather,{start,end,regionId});}
+export function longPreviewData(days){if(!LONG_PERIODS.includes(days))throw Error("Invalid long period");const end=PREVIEW_END,start=end-days*DAY;return {...syntheticSeries(start,end),start,end};}
 
 /* Fixed public place and period. Never uses the person's records or location. */
 export const PILOT_REGION="sapporo",PILOT_START="2024-01-15",PILOT_END="2024-01-21";
@@ -42,3 +45,17 @@ export function hourIndexAtFraction(hours,fraction){
  if(!Number.isInteger(hours)||hours<1||!Number.isFinite(fraction))throw Error("Invalid selection");
  return Math.min(hours-1,Math.max(0,Math.round(fraction*hours)));
 }
+
+/* Long-range display is a descriptive overview, not a computed relationship.
+ * Bins are half-open, anchored at the chosen end. No synthetic filling of gaps. */
+export function overviewTimeline(records,weather,{start,end,regionId=null,stepDays=7}){
+ if(!Number.isFinite(start)||!Number.isFinite(end)||start%HOUR||end%HOUR||end<=start||end-start>365*DAY||![1,7].includes(stepDays))throw Error("Invalid overview window");
+ const step=stepDays*DAY,bins=[];
+ for(let stop=end;stop>start;stop-=step)bins.unshift({start:Math.max(start,stop-step),end:stop,counts:{good:0,normal:0,bad:0,unknown:0},covered:0,min:null,max:null,sum:0});
+ const binAt=at=>at>=start&&at<end?bins[bins.length-1-Math.floor((end-1-at)/step)]:null;
+ for(const r of records){if(regionId!==null&&r.region_id!==regionId)continue;const b=binAt(Date.parse(r.observed_at));if(b)b.counts[ratingOf(r)]++}
+ const seen=new Set();
+ if(regionId!==null)for(const row of weather){const at=Date.parse(row.at);if(!Number.isFinite(at)||at%HOUR||row.region_id!==regionId||row.source!==SOURCE||row.model!==MODEL)continue;const b=binAt(at);if(!b)continue;if(seen.has(at))throw Error("Duplicate weather hour");seen.add(at);const p=row.pressure_msl;if(!Number.isFinite(p))continue;b.covered++;b.min=b.min===null?p:Math.min(b.min,p);b.max=b.max===null?p:Math.max(b.max,p);b.sum+=p}
+ return bins.map(({sum,...b})=>({...b,expected:(b.end-b.start)/HOUR,mean:b.covered?sum/b.covered:null}));
+}
+export function pressureDelta(hours,index,lag){if(!Number.isInteger(index)||!Number.isInteger(lag)||lag<1)return null;const a=hours[index],b=hours[index-lag];if(!a||!b||a.at-b.at!==lag*HOUR||!Number.isFinite(a.pressure)||!Number.isFinite(b.pressure))return null;return a.pressure-b.pressure;}
