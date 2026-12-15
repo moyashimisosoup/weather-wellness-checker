@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'evaluation/pixel-icons.cjs'
+      - 'evaluation/pixel-icon-expansion.cjs'
       - '.github/workflows/pixel-icons.yml'
       - 'docs/PIXEL_ICON_PILOT.md'
 permissions:
