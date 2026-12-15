@@ -23,7 +23,7 @@ const H=3600000,D=24*H,MAX=365*D,MIN=D,END=Date.parse("2026-12-16T00:00:00+09:00
 const $=id=>document.getElementById(id),svg=$("plot"),NS="http://www.w3.org/2000/svg",colors={good:"#416d88",normal:"#78857a",bad:"#ae5f56",unknown:"#a5b0b1"},marks={good:"○",normal:"△",bad:"×",unknown:"―",variable:"〜"},labels={good:"良い",normal:"普通",bad:"つらい",unknown:"未回答",variable:"波があった"};
 const records=[],weather=[],reflections=[];
 for(let i=0;i<365;i++){const day=START+i*D; // unrelated deterministic fixtures, not an estimated relationship
- if(i%13!==5&&i%13!==6&&i%17!==3){for(const hour of (i%4===0?[8,15,21]:i%3===0?[17]:[8,19])){const n=(i*11+hour*7)%11;records.push({at:day+hour*H,rating:n===10?"unknown":n<4?"good":n<8?"normal":"bad",symptoms:n>=8&&n<10?["架空の頭痛"]:[]})}}
+ if(i%13!==5&&i%13!==6&&i%17!==3){for(const hour of (i%4===0?[8,15,21]:i%3===0?[17]:[8,19])){const n=((i*7+hour*3)%17+17)%17,phase=Math.sin(i/8)+.65*Math.sin(i/19),score=n/17+phase*.19,rating=n===16?"unknown":score<.43?"good":score<.75?"normal":"bad";records.push({at:day+hour*H,rating,symptoms:rating==="bad"?["架空の頭痛"]:[]})}}
  for(let h=0;h<24;h++){const j=i*24+h;weather.push({at:day+h*H,pressure:(j%197<5||i===361)?null:Math.round((1014+5.2*Math.sin(j/15.7)+2.9*Math.cos(j/38)+1.4*Math.sin(j/6))*10)/10,weather:i%5===0?"雨":i%4===0?"曇":"晴"})}
  if(i%37===9)reflections.push({start:day,end:day+5*D,rating:["variable","normal","bad","good"][i%4]})
 }
@@ -45,7 +45,7 @@ function lowerBound(rows,t){let lo=0,hi=rows.length;while(lo<hi){const mid=(lo+h
 function visibleRecords(a,b){return records.slice(lowerBound(records,a),lowerBound(records,b))}
 function makeBins(a,b,step){const out=[];let first=step===H?Math.floor(a/H)*H:dayFloor(a);if(step>D)first=START+Math.floor((first-START)/step)*step;
  for(let t=first;t<b;t+=step){let lo=Math.max(a,t),hi=Math.min(b,t+step);if(hi<=lo)continue;const rs=visibleRecords(lo,hi);const ws=weather.slice(lowerBound(weather,step===H?t:lo),lowerBound(weather,hi)),ps=ws.map(w=>w.pressure).filter(Number.isFinite);out.push({start:lo,end:hi,rawStart:t,rawEnd:t+step,rs,counts:counts(rs),expected:ws.length,covered:ps.length,min:ps.length?Math.min(...ps):null,max:ps.length?Math.max(...ps):null,mean:ps.length?ps.reduce((x,y)=>x+y,0)/ps.length:null})}return out}
-function stepFor(span,pw){if(span/D<=7.05)return H;const days=span/D,maxBins=Math.max(10,Math.floor(pw/12));return (days<=maxBins?1:days<=maxBins*3?3:days<=maxBins*7?7:14)*D}
+function stepFor(span,pw){if(span/D<=7.05)return H;const days=span/D,maxBins=Math.max(10,Math.floor(pw/8));return (days<=maxBins?1:days<=maxBins*3?3:days<=maxBins*7?7:14)*D}
 function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;render()})}
 function render(){
  const span=view.end-view.start,showWeather=mode==="weather",W=Math.max(288,Math.floor(svg.clientWidth||320)),L=39,R=12,pw=W-L-R,step=stepFor(span,pw),short=step===H;
@@ -75,7 +75,7 @@ function render(){
   for(const group of groups.values()){const r=group[0],px=x(r.at),py=ys[r.rating];if(group.length===1)add(plot,"text",{x:px,y:py,class:"svg-mark",fill:colors[r.rating]},marks[r.rating]);else{add(plot,"rect",{x:px-8,y:py-8,width:16,height:16,rx:6,fill:colors[r.rating]});add(plot,"text",{x:px,y:py,"dominant-baseline":"central","text-anchor":"middle",fill:"white","font-size":10},String(group.length))}}
  }else{
   // A count distribution for each bin; no averaged ordinal score or connecting line.
-  for(const b of bins){const bw=Math.max(2,Math.min(9,x(b.end)-x(b.start)-2)),px=x((b.start+b.end)/2);for(const k of Object.keys(ys)){const n=b.counts[k];if(n)add(plot,"rect",{x:px-bw/2,y:ys[k]-Math.min(11,3+Math.sqrt(n)*2.8),width:bw,height:2*Math.min(11,3+Math.sqrt(n)*2.8),rx:Math.min(3,bw/2),fill:colors[k],opacity:.84})}}
+  const maxCount=Math.max(1,...bins.flatMap(b=>Object.values(b.counts)));for(const b of bins){const bw=Math.max(2,Math.min(9,x(b.end)-x(b.start)-2)),px=x((b.start+b.end)/2);for(const k of Object.keys(ys)){const n=b.counts[k],h=n?3+19*n/maxCount:0;if(n)add(plot,"rect",{x:px-bw/2,y:ys[k]-h/2,width:bw,height:h,rx:Math.min(3,bw/2),fill:colors[k],opacity:.84})}}
  }
  add(svg,"text",{x:4,y:bandY+14,class:"svg-small"},"期間");
  const lanes=[];const rfs=reflections.filter(r=>r.start<view.end&&r.end>view.start);
@@ -89,7 +89,7 @@ function render(){
  $("prev").disabled=view.start<=START+1;$("next").disabled=view.end>=END-1;
  $("bodyMode").setAttribute("aria-pressed",String(!showWeather));$("weatherMode").setAttribute("aria-pressed",String(showWeather));
  const c=counts(rs);$("tally").replaceChildren(...Object.keys(c).map(k=>Object.assign(document.createElement("span"),{textContent:marks[k]+" "+c[k]+"件"})),Object.assign(document.createElement("span"),{textContent:"振り返り "+rfs.length+"件"}));
- $("note").textContent=short?"点は記録した時刻。線で補間しません。気圧の欠測は途切れます。":"長期は "+Math.round(step/D)+"日単位の件数分布（マークの大きさは件数の目安）。気圧の平均・範囲は取得できた値のみ。空白は補いません。";
+ $("note").textContent=short?"点は記録した時刻。線で補間しません。"+(showWeather?"気圧の欠測は途切れます。":""):"長期は "+Math.round(step/D)+"日単位の件数分布（マークの高さは表示範囲内の件数に対応）。"+(showWeather?"気圧の平均・範囲は取得できた値のみ。":"")+"空白は補いません。";
  updateDetail(bins,short,showWeather,rfs);
 }
 function updateDetail(bins,short,showWeather,rfs){
