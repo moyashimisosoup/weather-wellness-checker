@@ -1,0 +1,32 @@
+name: Pixel Puppet icon evaluation
+on:
+  pull_request:
+    paths:
+      - 'evaluation/pixel-icons.cjs'
+      - '.github/workflows/pixel-icons.yml'
+      - 'docs/PIXEL_ICON_PILOT.md'
+permissions:
+  contents: read
+jobs:
+  pixel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: moyashimisosoup/pixel-puppet
+          ref: 327c737ec1d21744eb18541e1c07abaeaa0916f1
+          path: .pixel-evaluation
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node evaluation/pixel-icons.cjs .pixel-evaluation "$RUNNER_TEMP/pixel-icons"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pixel-icon-candidates
+          path: ${{ runner.temp }}/pixel-icons/
+          retention-days: 7
