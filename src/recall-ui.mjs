@@ -8,7 +8,7 @@ const zone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
 const range=(s,e)=>s===e?s:s+"〜"+e;
 export function createRecallUI({getState,commit,now=()=>Date.now()}){
  const dlg=$("recallDialog"),body=$("recallBody"),invite=$("recallInvite"),history=$("recallHistory"),chart=$("recallChart");
- const prefKey="wwc-recall-pref:"+location.pathname;
+ const prefKey="wwc-recall-pref:"+new URL(".",location.href).pathname;
  let pref={zone:null,snooze:null},draft=null,step="period",working=false,offered=false,chartDays=30,chartEnd=null;
  try{const p=JSON.parse(localStorage.getItem(prefKey)||"null");if(p&&typeof p.zone==="string"&&(p.snooze===null||/^\d{4}-\d{2}-\d{2}$/.test(p.snooze)))pref={zone:p.zone,snooze:p.snooze}}catch{}
  function setPref(p){pref=p;try{localStorage.setItem(prefKey,JSON.stringify(pref))}catch{}}
