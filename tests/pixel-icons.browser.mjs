@@ -90,7 +90,11 @@ async function flow(engine,engineName,width,height,variant){
  assert.equal(await p.locator("#total").innerText(),"3件");for(const k of ["Good","Normal","Bad"])assert.equal(await p.locator("#overall"+k).innerText(),"1件");
  await p.locator("#weatherPreviewPeriod").selectOption("7");await shot("analysis");
  assert.ok(await p.locator("#weatherPreviewChart .weather-icon").count()>0);
- if(variant==="polished"){assert.equal(await p.locator("#weatherPreviewChart .weather-icon[data-pixel-candidate]").count(),await p.locator("#weatherPreviewChart .weather-icon").count());assert.ok(await p.locator("#weatherPreviewChart .weather-icon image").count()>0)}
+ if(variant==="polished"){
+  const groups=await p.locator("#weatherPreviewChart .weather-icon").evaluateAll(gs=>gs.map(g=>({kind:g.dataset.weather,candidate:g.dataset.pixelCandidate||null,images:g.querySelectorAll("image").length,visiblePaths:[...g.querySelectorAll("path")].filter(p=>p.getAttribute("visibility")!=="hidden").length})));
+  assert.ok(groups.some(g=>Object.hasOwn(weather,g.kind)));
+  for(const g of groups){if(Object.hasOwn(weather,g.kind)){assert.equal(g.candidate,"weather-simple-"+weather[g.kind]+"-v3");assert.equal(g.images,1);assert.equal(g.visiblePaths,0)}else{assert.ok(["未取得","不明"].includes(g.kind));assert.equal(g.candidate,null);assert.equal(g.images,0);assert.ok(g.visiblePaths>0)}}
+ }
  await p.locator("#weatherPreview").screenshot({path:resolve(shots,prefix+"-weather.png"),animations:"disabled"});
  await p.locator("#weatherPreviewPeriod").selectOption("30");await shot("long-range");
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.deepEqual(bad,[]);
