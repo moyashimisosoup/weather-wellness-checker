@@ -10,7 +10,7 @@ for(const [name,engine,width,height] of [["chromium",chromium,320,740],["chromiu
  const wait=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  const span=()=>p.evaluate(()=>view.end-view.start),hour=3600000,day=24*hour;
  const shot=async n=>{await wait();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await p.screenshot({path:"test-artifacts/explorer-"+name+"-"+width+"-"+n+".png",fullPage:true})};
- assert.equal(await span(),7*day);await shot("week");
+ assert.equal(await span(),7*day);await shot("week");for(const b of await p.locator(".periods button").all()){const rect=await b.boundingBox();assert.ok(rect.width>=44&&rect.height>=44,"period touch target") }
  for(const d of [1,3,7,30,90,365]){await p.locator('[data-days="'+d+'"]').click();await wait();assert.equal(await span(),d*day);assert.equal(await p.locator('[data-days="'+d+'"]').getAttribute("aria-pressed"),"true")}
  await shot("year");await p.locator("#weatherMode").click();await shot("year-weather");
  // Set continuous range and verify not snapped to a preset.
