@@ -226,5 +226,26 @@ nav [aria-current=page]{background:#E1EDF3;color:#234C69}
 #aiReviewHeading:focus{outline:none}
 #aiPreview:empty,#aiResult:empty,#aiFileStatus:empty{display:none}
 #aiStepDone{padding-bottom:2px}
-@media(max-height:740px){#record .checkin-hero{padding-top:4px;padding-bottom:13px}.checkin-hero .chicken{width:62px;height:62px;margin-bottom:8px}.checkin-hero h2{margin-bottom:15px}#overall .overall-choice{min-height:86px}#overall .hero-mark{font-size:30px}#record #save{margin-top:10px}}
+@media(max-height:740px){
+ main{padding-top:10px}
+ #storageMode{margin:3px auto 4px}
+ #record .datecard{margin-top:0}
+ #record .checkin-hero{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:10px;padding:2px 0 14px}
+ .checkin-hero .chicken{width:48px;height:48px;margin:0;padding:5px}
+ .checkin-hero h2{margin:0;text-align:left;font-size:21px}
+ #overall{grid-column:1/-1}
+ #overall .overall-choice{min-height:86px;padding:8px 4px;gap:5px}
+ #overall .hero-mark{font-size:30px}
+ #record .checkin-rhythm{padding-block:2px}
+ #record #save{margin-top:10px}
+}
+@media(hover:hover) and (pointer:fine){nav button:not([aria-current=page]):hover{background:transparent;border-color:transparent;color:var(--primary);text-decoration:underline;text-underline-offset:3px}nav button[aria-current=page]:hover{background:var(--selected)}}
+#analysis .example-heading{font-size:15px;color:var(--muted);margin:22px 2px 10px;font-weight:600}
+#analysis #publicPilotStatus:empty{display:none}
+#analysis #publicPilotChart:empty{display:none}
+#settingsDialog #aiReviewActions{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+#settingsDialog #aiCommit{grid-column:1/-1}
+#settingsDialog #aiReviewActions button{min-height:44px}
+#settingsDialog #aiReviewActions #aiDiscard{color:#98574E}
+
 @media(prefers-reduced-motion:reduce){#overall .overall-choice{transition:none}}
