@@ -15,7 +15,7 @@ test("exact observation goes through actual model without management fields",()=
  for(const k of ["record_id","analysis_seen","recorded_at","region_id"])assert.equal(Object.hasOwn(p.preview,k),false);
 });
 test("ambiguous and unobserved values require review, not invention",()=>{
- for(const patch of [{time_precision:"approximate"},{observed_at:null},{time_zone:null},{entry_type:null},{symptoms:[]}]){
+ for(const patch of [{time_precision:"approximate"},{observed_at:null},{time_zone:null},{symptoms:[]}]){
   assert.equal(preparePreview(raw(patch)).status,"needs_review");
  }
  assert.equal(preparePreview(raw({severity:null})).preview.severity,null);
@@ -88,3 +88,5 @@ test("shared Factory lexical conformance vectors (fixed synthetic corpus)",async
   else assert.throws(()=>strictParse(c.raw),c.id);
  }
 });
+
+test("v0.3 AI handoff needs no kind; old null becomes event, explicit legacy remains compatible",()=>{const {entry_type,...p}=payload;const raw3=JSON.stringify({...CONTRACT,schema_version:"0.3",payload:{...p,overall:"normal"}});assert.equal(preparePreview(raw3).preview.entry_type,"event");assert.equal(preparePreview(raw({entry_type:null})).preview.entry_type,"event");assert.equal(preparePreview(raw()).preview.entry_type,"scheduled");assert.throws(()=>preparePreview(JSON.stringify({...JSON.parse(raw3),payload:{...p,overall:"normal",entry_type:"scheduled"}})));});
