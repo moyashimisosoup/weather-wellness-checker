@@ -4,6 +4,7 @@ on:
     paths:
       - 'evaluation/pixel-icons.cjs'
       - 'evaluation/pixel-icon-expansion.cjs'
+      - 'evaluation/pixel-icon-polish.cjs'
       - '.github/workflows/pixel-icons.yml'
       - 'docs/PIXEL_ICON_PILOT.md'
 permissions:
