@@ -11,3 +11,5 @@ APP-040、R1 main eb8dc74を起点。R2 #32のUIとは独立した純粋モデ�
 - R3aの合格は実保存や実健康情報の解禁ではない。外部AI・気象通信・同期は追加しない。
 
 PRのCIで純粋契約を検証し、次に実IDB試験に進む。
+## R3b 隔離実装
+独立DB `wwc-reflection-evaluation-r3` のnative transactionで、v1→v2明示移行・CAS・保存・全消去・復元の契約を使用する。固定日・架空入力のみの評価室 `evaluation/reflection-trial.html` を追加。通常アプリのDB・SW・shellは変更しない。架空の時点記録を保存→任意の振り返り→概要保存→任意の詳細→再読込・v2バックアップ・復元が可能。自由記述は非対応、架空データ以外の入力を避ける。休止/未確定詳細はページ内メモリで、再読込で消える。旧validator拒否と実IDB競合、Chromium/WebKitでUI検査、独立stage allowlistを検証する。実データの運用、旧版の実DB移行、通常UI統合、実機検収はまだ別ゲート。Pagesへの追加はCI成功と明示判断後。
