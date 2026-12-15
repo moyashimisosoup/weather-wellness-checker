@@ -83,3 +83,30 @@ export function observedClusters(records,symptom){
  }
  return clusters;
 }
+
+// Automatic descriptive candidates are NOT scheduled observations.
+// Select first contemporaneous observation per local AM/PM, independent of outcome.
+// No promotion of a later symptom-positive/negative record to fill missing answers.
+export const AUTO_SLOT_POLICY=Object.freeze({version:"1",maxDelayMinutes:30});
+export function prepareAutomaticSlots(records,{outcomeKind="overall_bad"}={}){
+ validateOutcomeSelection(outcomeKind);
+ const bins=new Map(),excluded={legacy:0,invalid:0,retrospective:0,supplemental:0,unanswered:0,ambiguousZone:0,postReveal:0};
+ for(const r of records){
+  if(r.entry_type==="scheduled"){excluded.legacy++;continue}
+  const slot=localSlot(r),observed=timestamp(r.observed_at),recorded=timestamp(r.recorded_at);
+  if(r.entry_type!=="event"||!r.record_id||!slot||!Number.isFinite(recorded)||!Number.isFinite(observed)){excluded.invalid++;continue}
+  if(recorded<observed||recorded-observed>AUTO_SLOT_POLICY.maxDelayMinutes*60000){excluded.retrospective++;continue}
+  if(r.analysis_seen!==false){excluded.postReveal++;continue}
+  const k=slot.day+"|"+slot.slot;if(!bins.has(k))bins.set(k,[]);bins.get(k).push({r,...slot});
+ }
+ const selected=[];
+ for(const group of bins.values()){
+  // Zone/region changes within a slot cannot be combined without explicit evidence.
+  if(new Set(group.map(x=>x.r.time_zone+"|"+(x.r.region_id??""))).size>1){excluded.ambiguousZone+=group.length;continue}
+  group.sort((a,b)=>timestamp(a.r.observed_at)-timestamp(b.r.observed_at)||timestamp(a.r.recorded_at)-timestamp(b.r.recorded_at)||a.r.record_id.localeCompare(b.r.record_id));
+  excluded.supplemental+=group.length-1;
+  const first=group[0];if(observationOutcome(first.r,null,outcomeKind)===null){excluded.unanswered++;continue}
+  selected.push(first);
+ }
+ return {selected:selected.sort((a,b)=>timestamp(a.r.observed_at)-timestamp(b.r.observed_at)),excluded,policy:AUTO_SLOT_POLICY,displayAllowed:false};
+}
