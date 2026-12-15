@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {canonicalZone,dayNumber,shiftDay,localDate,periodDays,detailPlan,validateReflection,validateReflections,samePeriodIds,snoozeUntilDate,recallCandidate} from "../src/reflection.mjs";
+import {canonicalZone,dayNumber,shiftDay,localDate,periodDays,detailPlan,validateReflection,validateReflections,samePeriodIds,snoozeUntilDate,recallCandidate} from "../evaluation/reflection-model.mjs";
 import {validateRecord} from "../src/local-store.mjs";
 import {prepareScheduled} from "../src/analysis-quality.mjs";
 const now=Date.parse("2026-12-15T03:00:00Z"),zone="Asia/Tokyo";
@@ -89,3 +89,5 @@ test("same-period manual duplicates are reported, never merged or automatically 
  assert.deepEqual(samePeriodIds([r,r2,r3],r,{excludeId:"r-1"}),["r-2"]);
  assert.deepEqual(samePeriodIds([r,r2,r3],{...r,time_zone:"Europe/London"}),[]);
 });
+
+test("R1 remains isolated from the public shell and existing runtime",async()=>{const {readFile}=await import("node:fs/promises");const sw=await readFile(new URL("../sw.js",import.meta.url),"utf8"),app=await readFile(new URL("../src/app.mjs",import.meta.url),"utf8");assert.ok(!sw.includes("reflection-model.mjs")&&!app.includes("reflection-model.mjs"));});
