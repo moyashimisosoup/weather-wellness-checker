@@ -4,7 +4,8 @@ import {resolve,dirname} from "node:path";
 import {pathToFileURL} from "node:url";
 export const TRIAL_FILES=Object.freeze([
  "evaluation/reflection-trial.html","evaluation/reflection-trial.mjs","evaluation/reflection-idb.mjs",
- "evaluation/reflection-storage-contract.mjs","evaluation/reflection-model.mjs"
+ "evaluation/reflection-storage-contract.mjs","evaluation/reflection-model.mjs",
+ "evaluation/reflection-timeline.mjs","evaluation/reflection-draft.mjs"
 ]);
 export async function stageTrial(root,out){
  root=resolve(root);out=resolve(out);
