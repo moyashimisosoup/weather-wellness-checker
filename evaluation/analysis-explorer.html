@@ -13,7 +13,7 @@
 <div class="legend"><span><b class="good">○</b> 良い</span><span><b class="normal">△</b> 普通</span><span><b class="bad">×</b> つらい</span><span>― 未回答</span><span>▧ 期間の印象</span></div>
 <div class="zoom"><span>広く</span><input id="zoom" type="range" min="0" max="1000" step="1" aria-label="連続ズーム"><span>詳しく</span></div>
 <p class="hint">左右にドラッグで移動 · 2本指で伸縮 · PCでは Ctrl＋ホイール</p>
-<section class="detail" aria-label="カーソル位置の詳細"><div class="detail-top"><h3 id="selectionTitle">気になる日を見てみる</h3><button id="clear" disabled>選択解除</button></div><p id="selectionText">グラフに触れると、その時間帯の記録が表示されます。</p><dl id="selectionStats"></dl><details id="recordsDetail" hidden><summary>記録・振り返りの詳細</summary><ul id="selectionList"></ul></details></section>
+<section class="detail" aria-label="カーソル位置の詳細"><div class="detail-top"><h3 id="selectionTitle">気になる日を見てみる</h3><div style="display:flex;gap:4px"><button id="drill" hidden>詳しく</button><button id="clear" disabled>選択解除</button></div></div><p id="selectionText">グラフに触れると、その時間帯の記録が表示されます。</p><dl id="selectionStats"></dl><details id="recordsDetail" hidden><summary>記録・振り返りの詳細</summary><ul id="selectionList"></ul></details></section>
 <div class="tally" id="tally" aria-label="表示範囲の記録件数"></div>
 <p class="note" id="note"></p>
 </section><p class="below">体調の記録がない日は空白のまま。期間の振り返りは破線の帯で、日別の体調に変換しません。</p>
@@ -41,9 +41,10 @@ function spanLabel(s){const d=s/D;return Math.abs(d-Math.round(d))<.03?Math.roun
 function make(tag,attrs={},text){const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;return e}
 function add(parent,tag,attrs,text){const e=make(tag,attrs,text);parent.append(e);return e}
 function counts(rs){const c={good:0,normal:0,bad:0,unknown:0};for(const r of rs)c[r.rating]++;return c}
-function visibleRecords(a,b){return records.filter(r=>r.at>=a&&r.at<b)}
+function lowerBound(rows,t){let lo=0,hi=rows.length;while(lo<hi){const mid=(lo+hi)>>>1;if(rows[mid].at<t)lo=mid+1;else hi=mid}return lo}
+function visibleRecords(a,b){return records.slice(lowerBound(records,a),lowerBound(records,b))}
 function makeBins(a,b,step){const out=[];let first=step===H?Math.floor(a/H)*H:dayFloor(a);if(step>D)first=START+Math.floor((first-START)/step)*step;
- for(let t=first;t<b;t+=step){let lo=Math.max(a,t),hi=Math.min(b,t+step);if(hi<=lo)continue;const rs=visibleRecords(lo,hi);const ws=weather.filter(w=>w.at>=lo&&w.at<hi),ps=ws.map(w=>w.pressure).filter(Number.isFinite);out.push({start:lo,end:hi,rawStart:t,rawEnd:t+step,rs,counts:counts(rs),expected:ws.length,covered:ps.length,min:ps.length?Math.min(...ps):null,max:ps.length?Math.max(...ps):null,mean:ps.length?ps.reduce((x,y)=>x+y,0)/ps.length:null})}return out}
+ for(let t=first;t<b;t+=step){let lo=Math.max(a,t),hi=Math.min(b,t+step);if(hi<=lo)continue;const rs=visibleRecords(lo,hi);const ws=weather.slice(lowerBound(weather,step===H?t:lo),lowerBound(weather,hi)),ps=ws.map(w=>w.pressure).filter(Number.isFinite);out.push({start:lo,end:hi,rawStart:t,rawEnd:t+step,rs,counts:counts(rs),expected:ws.length,covered:ps.length,min:ps.length?Math.min(...ps):null,max:ps.length?Math.max(...ps):null,mean:ps.length?ps.reduce((x,y)=>x+y,0)/ps.length:null})}return out}
 function stepFor(span,pw){if(span/D<=7.05)return H;const days=span/D,maxBins=Math.max(10,Math.floor(pw/12));return (days<=maxBins?1:days<=maxBins*3?3:days<=maxBins*7?7:14)*D}
 function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;render()})}
 function render(){
@@ -54,7 +55,7 @@ function render(){
  const defs=add(svg,"defs"),cp=add(defs,"clipPath",{id:clipId});add(cp,"rect",{x:L,y:0,width:pw,height:axisY+5});
  const plot=add(svg,"g",{"clip-path":"url(#"+clipId+")"});add(plot,"rect",{x:L,y:top,width:pw,height:axisY-top,rx:9,fill:"#f6f7f3"});
  const targetTicks=Math.max(3,Math.floor(pw/67)),tickStep=span/D<=1.1?6*H:span/D<=7.1?D:Math.ceil(span/D/targetTicks)*D;
- let first=tickStep<H*24?Math.ceil(view.start/tickStep)*tickStep:dayFloor(view.start);
+ let first=tickStep<D?dayFloor(view.start)+Math.ceil((view.start-dayFloor(view.start))/tickStep)*tickStep:dayFloor(view.start);
  if(tickStep>=D&&first<view.start)first+=tickStep;
  for(let t=first;t<view.end;t+=tickStep){const px=x(t);if(px<L+2||px>W-R-2)continue;add(plot,"line",{x1:px,y1:top,x2:px,y2:axisY, class:"svg-grid"});if(px>L+17&&px<W-R-17)add(svg,"text",{x:px,y:axisY+19,"text-anchor":"middle",class:"svg-label"},span/D<=1.1?date(t,{month:undefined,day:undefined,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}):date(t))}
  const rs=visibleRecords(view.start,view.end),bins=makeBins(view.start,view.end,step);
@@ -62,7 +63,7 @@ function render(){
   const low=998,high=1028,y=p=>pressureBottom-(p-low)/(high-low)*(pressureBottom-top-15);
   add(svg,"text",{x:3,y:12,class:"svg-small"},"hPa");
   for(const v of [1000,1010,1020]){add(plot,"line",{x1:L,y1:y(v),x2:W-R,y2:y(v),class:"svg-grid"});add(svg,"text",{x:L-5,y:y(v)+3,"text-anchor":"end",class:"svg-small"},String(v))}
-  let path="",last=null;for(const b of bins){if(b.mean===null){last=null;continue}const px=x((b.start+b.end)/2);if(!short)add(plot,"line",{x1:px,y1:y(b.min),x2:px,y2:y(b.max),stroke:"#a1bdca","stroke-width":Math.max(1,Math.min(7,(x(b.end)-x(b.start))*.52)),"stroke-linecap":"round"});const py=y(b.mean);if(last!==null&&last===b.start)path+=" L"+px+" "+py;else path+=" M"+px+" "+py;last=b.end;if(short)add(plot,"circle",{cx:px,cy:py,r:1.4,fill:"#537e98"})}
+  let path="",last=null;for(const b of bins){if(b.mean===null){last=null;continue}const px=x(short?Math.max(view.start,b.rawStart):(b.start+b.end)/2);if(!short)add(plot,"line",{x1:px,y1:y(b.min),x2:px,y2:y(b.max),stroke:"#a1bdca","stroke-width":Math.max(1,Math.min(7,(x(b.end)-x(b.start))*.52)),"stroke-linecap":"round"});const py=y(b.mean);if(last!==null&&last===b.start)path+=" L"+px+" "+py;else path+=" M"+px+" "+py;last=b.end;if(short)add(plot,"circle",{cx:px,cy:py,r:1.4,fill:"#537e98"})}
   add(plot,"path",{d:path,fill:"none",stroke:"#537e98","stroke-width":1.9,"stroke-linejoin":"round","stroke-linecap":"round"});
   if(!short)add(svg,"text",{x:L+5,y:top+11,class:"svg-small"},"範囲・平均（架空）");
  }
@@ -88,13 +89,14 @@ function render(){
  $("prev").disabled=view.start<=START+1;$("next").disabled=view.end>=END-1;
  $("bodyMode").setAttribute("aria-pressed",String(!showWeather));$("weatherMode").setAttribute("aria-pressed",String(showWeather));
  const c=counts(rs);$("tally").replaceChildren(...Object.keys(c).map(k=>Object.assign(document.createElement("span"),{textContent:marks[k]+" "+c[k]+"件"})),Object.assign(document.createElement("span"),{textContent:"振り返り "+rfs.length+"件"}));
- $("note").textContent=short?"点は記録した時刻。線で補間しません。気圧の欠測は途切れます。":"長期は "+Math.round(step/D)+"日単位の件数分布。気圧を表示した場合は最小・最大と平均。空白は補いません。";
+ $("note").textContent=short?"点は記録した時刻。線で補間しません。気圧の欠測は途切れます。":"長期は "+Math.round(step/D)+"日単位の件数分布。気圧の平均・範囲は取得できた値のみ。空白は補いません。";
  updateDetail(bins,short,showWeather,rfs);
 }
 function updateDetail(bins,short,showWeather,rfs){
  const title=$("selectionTitle"),p=$("selectionText"),dl=$("selectionStats"),list=$("selectionList"),details=$("recordsDetail");dl.replaceChildren();list.replaceChildren();
  $("clear").disabled=selected===null;
  const b=selected===null?null:bins.find(v=>selected>=v.start&&selected<v.end);
+ $("drill").hidden=!b||short;
  if(!b){title.textContent="気になる日を見てみる";p.textContent="タップ、マウスカーソル、左右キーで記録を確認できます。";details.hidden=true;return}
  const row=(key,value)=>{dl.append(Object.assign(document.createElement("dt"),{textContent:key}),Object.assign(document.createElement("dd"),{textContent:value}))};
  title.textContent=short?date(b.rawStart,{year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"})+" 台":formatRange(b.start,b.end);
@@ -120,6 +122,7 @@ svg.addEventListener("keydown",e=>{const span=view.end-view.start,step=geometry.
 for(const b of document.querySelectorAll("[data-days]"))b.onclick=()=>preset(+b.dataset.days);
 $("prev").onclick=()=>{const d=view.end-view.start;setView(view.start-d,view.end-d)};$("next").onclick=()=>{const d=view.end-view.start;setView(view.start+d,view.end+d)};$("latest").onclick=()=>{selected=null;pinned=false;const d=view.end-view.start;setView(END-d,END)};
 $("zoom").oninput=()=>{const f=selected!==null&&pinned?(selected-view.start)/(view.end-view.start):1;const anchor=view.start+f*(view.end-view.start);zoomAt(MIN*Math.exp((1-(+$("zoom").value/1000))*Math.log(MAX/MIN)),anchor,f)};
+$("drill").onclick=()=>{if(selected===null||!geometry||geometry.step===H)return;const b=makeBins(view.start,view.end,geometry.step).find(v=>selected>=v.start&&selected<v.end);if(!b)return;pinned=true;const span=Math.min(7*D,Math.max(D,b.rawEnd-b.rawStart)),center=(b.rawStart+b.rawEnd)/2;zoomAt(span,center,.5)};
 $("clear").onclick=()=>{selected=null;pinned=false;schedule()};$("bodyMode").onclick=()=>{mode="body";schedule()};$("weatherMode").onclick=()=>{mode="weather";schedule()};
 new ResizeObserver(schedule).observe(svg.parentElement);render();
 </script></body></html>
