@@ -23,6 +23,8 @@ jobs:
       - run: node --test tests/*.test.mjs
       - name: Stage reviewed evaluation site
         run: node scripts/stage-evaluation.mjs _site
+      - name: Stage isolated synthetic reflection trial
+        run: node scripts/stage-reflection-trial.mjs _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
