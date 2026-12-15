@@ -1,0 +1,13 @@
+# APP-040 mascot selection and weather-art shortlist
+
+2026-12-15 JST / owner selected a round, cute chicken and noted roughness of weather pixels. Existing trial A (chicken-round) is interpreted as the chosen design; D/E remain comparison candidates. Source: APP-040 PR #33, APP-039 PR #40 (5f6d5cb14c0d4e8f629fd66375f6e70407014947, evaluation/app040-icon-quality/v2.json). Original 24x24 indexed rows preserved in evaluation/round-chicken-selected.json; render as integer rectangles in existing SVG slots. No new runtime dependency. Same neutral A for empty history, A-receipt for successful recording only; never health/weather-dependent. Existing G app icon, navigation, ratings and weather remain unchanged. Cache bump 15→16 must be rechecked against latest main before merge. This is a draft integration, not Pages release or a new license grant. Original artwork/rights to be recorded before release.
+
+## Weather research (source pages checked 2026-12-15)
+- Nikoichu, 1-bit Pixel Icons: https://nikoichu.itch.io/pixel-icons — CC0 1.0, free/name-your-price, hand-made 16x16 PNGs, weather/nature and UI categories. First candidate for small graph markers; verify exact six symbols and compare muted recolor vs current.
+- tstamborski, Pixel-Art Icons: https://github.com/tstamborski/pixelart-icons — CC0 1.0, hand-drawn icons with PNG/ASEprite source. Potential color candidate; verify actual weather coverage and native dimensions.
+- OpenPixel: https://openpixel.dev/icons — MIT per catalog, 32x32 pixel-based SVG/PNG, derived from Lucide. Compare at 20/24 CSS px, preserve included upstream notices/license if used.
+- Dhole: https://github.com/Dhole/weather-pixel-icons — hand-drawn 16/32 px weather set, CC BY-SA 4.0. Attribution and share-alike for adaptations; lower priority than CC0.
+- reodesuxz: https://reodesuxz.itch.io/free-pixel-weather-nature-fx-63-assets — free 32px weather icons, but prohibits redistribution of raw files. Do not add to public repo without explicit permission/compatible terms.
+- falvey/russelldoss paid packs: not free full sets; no purchase.
+
+No third-party asset downloaded or imported in this PR; source and license pages are preliminary research. Compare six weather symbols and missing/unknown fallback in same real graph before choosing. Require original license/version/hash, local vendoring (no runtime external fetch), adequate contrast, and no weather shown while recording. Prefer 24/32px native or SVG grid only if the original set reads clearly at actual display size. Do not automatically apply nearest-neighbor or recolor where it worsens readability. Pixel Puppet can help inspect/import/recolor with provenance; it need not generate all art from scratch.
