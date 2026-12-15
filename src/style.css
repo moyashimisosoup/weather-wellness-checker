@@ -204,3 +204,27 @@ nav [aria-current=page]{background:#E1EDF3;color:#234C69}
 .rhythm-slots span[data-current=true]{border-color:#507C9D}
 .rhythm-slots span[data-recorded=true]{background:#E1EDF3;color:#234C69}
 .rhythm-status .fieldnote{margin:7px 0 0;line-height:1.5}
+
+/* Audit: compact entry, consistent secondary controls and explicit continuation. */
+.page-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.subtle-count{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+#record .checkin-rhythm select{max-width:66%;font-size:13px;min-width:0}
+#record .optional-panel>summary{gap:8px}
+#record .optional-panel>summary small{max-width:50%}
+#record .quiet-link span{font-size:12px;color:var(--primary);margin-left:4px}
+#history .empty button{display:inline-flex;margin:8px auto;min-width:132px;justify-content:center}
+#history .tags .choice{min-height:44px}
+#history .recordcard .history-actions button{min-height:44px}
+#analysis .panel>summary{gap:8px}
+#analysis .panel>summary small{margin-left:auto;font-variant-numeric:tabular-nums}
+#analysis .panel>summary:after{margin-left:0}
+#settingsDialog .settings-data-actions{border-top:1px solid #D5DFE4;margin-top:18px;padding-top:6px}
+#settingsDialog .settings-data-actions .fieldnote{margin:0;font-size:12px}
+#settingsDialog .danger-outline{color:#98574E;border-color:#D4AEA7;background:#FFFEFA;box-shadow:none}
+#settingsDialog .ai-review-meta{border-top:1px solid #DDE5E6;margin-top:4px}
+#settingsDialog .ai-review-meta summary{font-size:12px}
+#aiReviewHeading:focus{outline:none}
+#aiPreview:empty,#aiResult:empty,#aiFileStatus:empty{display:none}
+#aiStepDone{padding-bottom:2px}
+@media(max-height:740px){#record .checkin-hero{padding-top:4px;padding-bottom:13px}.checkin-hero .chicken{width:62px;height:62px;margin-bottom:8px}.checkin-hero h2{margin-bottom:15px}#overall .overall-choice{min-height:86px}#overall .hero-mark{font-size:30px}#record #save{margin-top:10px}}
+@media(prefers-reduced-motion:reduce){#overall .overall-choice{transition:none}}
