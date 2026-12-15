@@ -90,4 +90,4 @@ test("same-period manual duplicates are reported, never merged or automatically 
  assert.deepEqual(samePeriodIds([r,r2,r3],{...r,time_zone:"Europe/London"}),[]);
 });
 
-test("R1 remains isolated from the public shell and existing runtime",async()=>{const {readFile}=await import("node:fs/promises");const sw=await readFile(new URL("../sw.js",import.meta.url),"utf8"),app=await readFile(new URL("../src/app.mjs",import.meta.url),"utf8");assert.ok(!sw.includes("reflection-model.mjs")&&!app.includes("reflection-model.mjs"));});
+test("R3c explicitly caches shared reflection model but keeps period data out of point analysis",async()=>{const {readFile}=await import("node:fs/promises");const sw=await readFile(new URL("../sw.js",import.meta.url),"utf8"),app=await readFile(new URL("../src/app.mjs",import.meta.url),"utf8");assert.ok(sw.includes("evaluation/reflection-model.mjs")&&app.includes("prepareScheduled(records")&&app.includes("prepareAutomaticSlots(records")&&!app.includes("prepareScheduled(reflections"));});

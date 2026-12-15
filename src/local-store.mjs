@@ -42,7 +42,7 @@ export function openLocalStore(){
  close(){db.close()}
  })}})}
 
-function weatherTx(db,expected,write){return new Promise((ok,no)=>{
+export function weatherTx(db,expected,write){return new Promise((ok,no)=>{
  const tx=db.transaction(STORE,write?"readwrite":"readonly"),s=tx.objectStore(STORE),r=s.get(KEY);let result,reason="気象キャッシュの処理に失敗しました";
  r.onsuccess=()=>{if(!r.result?.active||r.result.revision!==expected){reason="別の画面で記録が更新されました。再読み込みしてください";tx.abort();return}
   const q=s.get(WEATHER_KEY);q.onsuccess=()=>{try{
