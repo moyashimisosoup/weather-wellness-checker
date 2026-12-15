@@ -1,0 +1,46 @@
+name: Pixel Puppet icon evaluation
+on:
+  pull_request:
+    paths:
+      - 'evaluation/pixel-icons.cjs'
+      - 'evaluation/pixel-icon-expansion.cjs'
+      - 'evaluation/pixel-icon-polish.cjs'
+      - 'tests/pixel-icons.browser.mjs'
+      - '.github/workflows/pixel-icons.yml'
+      - 'docs/PIXEL_ICON_PILOT.md'
+permissions:
+  contents: read
+jobs:
+  pixel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: moyashimisosoup/pixel-puppet
+          ref: 327c737ec1d21744eb18541e1c07abaeaa0916f1
+          path: .pixel-evaluation
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node evaluation/pixel-icons.cjs .pixel-evaluation "$RUNNER_TEMP/pixel-icons"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pixel-icon-candidates
+          path: ${{ runner.temp }}/pixel-icons/
+          retention-days: 7
+      - run: node scripts/stage-evaluation.mjs "$RUNNER_TEMP/pixel-app-site"
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node tests/pixel-icons.browser.mjs "$RUNNER_TEMP/pixel-app-site" "$RUNNER_TEMP/pixel-icons" "$RUNNER_TEMP/pixel-app-screens"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pixel-app-screens
+          path: ${{ runner.temp }}/pixel-app-screens/
+          if-no-files-found: ignore
+          retention-days: 7
