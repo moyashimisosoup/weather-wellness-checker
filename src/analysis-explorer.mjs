@@ -13,10 +13,10 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function setView(start,end){let span=clamp(end-start,MIN,MAX);start=clamp(start,START,END-span);view={start,end:start+span};if(selected!==null&&(selected<view.start||selected>=view.end)){selected=null;pinned=false}schedule()}
 function preset(days){const span=days*D,anchor=pinned&&selected!==null?selected:view.end;const f=pinned&&selected!==null?clamp((selected-view.start)/(view.end-view.start),0,1):1;setView(anchor-f*span,anchor+(1-f)*span)}
 function zoomAt(span,anchor,f){span=clamp(span,MIN,MAX);setView(anchor-f*span,anchor+(1-f)*span)}
-function date(t,opts={}){return new Intl.DateTimeFormat("ja-JP",{timeZone:ZONE,month:"numeric",day:"numeric",...opts}).format(t)}
+const dateFormats=new Map();function date(t,opts={}){const key=ZONE+JSON.stringify(opts);let fmt=dateFormats.get(key);if(!fmt){fmt=new Intl.DateTimeFormat("ja-JP",{timeZone:ZONE,month:"numeric",day:"numeric",...opts});dateFormats.set(key,fmt)}return fmt.format(t)}
 function dayFloor(t){return calendarFloor(t,ZONE)}
 function stepTime(t,step){return step<H*24?t+step:calendarShift(t,Math.round(step/D),ZONE)}
-function formatRange(a,b){const y=t=>new Intl.DateTimeFormat("en",{timeZone:ZONE,year:"numeric"}).format(t);return date(a,{year:"numeric"})+" ～ "+date(b-1,{year:y(a)===y(b-1)?undefined:"numeric"})}
+function formatRange(a,b){const y=t=>localDate(Math.floor(t),ZONE).slice(0,4);return date(a,{year:"numeric"})+" ～ "+date(b-1,{year:y(a)===y(b-1)?undefined:"numeric"})}
 function spanLabel(s){const d=s/D;return Math.abs(d-Math.round(d))<.03?Math.round(d)+"日間":d.toFixed(d<10?1:0)+"日間"}
 function make(tag,attrs={},text){const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;return e}
 function add(parent,tag,attrs,text){const e=make(tag,attrs,text);parent.append(e);return e}
@@ -35,7 +35,7 @@ function render(){
  const x=t=>L+(t-view.start)/span*pw,clipId="plotClip";svg.replaceChildren();
  const defs=add(svg,"defs"),cp=add(defs,"clipPath",{id:clipId});add(cp,"rect",{x:L,y:0,width:pw,height:axisY+5});
  const plot=add(svg,"g",{"clip-path":"url(#"+clipId+")"});add(plot,"rect",{x:L,y:top,width:pw,height:axisY-top,rx:9,fill:"#f6f7f3"});
- const targetTicks=Math.max(3,Math.floor(pw/67)),tickStep=span/D<=1.1?6*H:span/D<=7.1?D:Math.ceil(span/D/targetTicks)*D;
+ const targetTicks=Math.max(3,Math.floor(pw/52)),tickStep=span/D<=1.1?6*H:Math.max(1,Math.ceil(span/D/targetTicks))*D;
  let first=tickStep<D?dayFloor(view.start)+Math.ceil((view.start-dayFloor(view.start))/tickStep)*tickStep:dayFloor(view.start);
  if(tickStep>=D&&first<view.start)first=stepTime(first,tickStep);
  for(let t=first;t<view.end;t=stepTime(t,tickStep)){const px=x(t);if(px<L+2||px>W-R-2)continue;add(plot,"line",{x1:px,y1:top,x2:px,y2:axisY, class:"svg-grid"});if(px>L+17&&px<W-R-17)add(svg,"text",{x:px,y:axisY+19,"text-anchor":"middle",class:"svg-label"},span/D<=1.1?date(t,{month:undefined,day:undefined,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}):date(t))}
@@ -60,7 +60,7 @@ function render(){
  }
  if(rfs.length)add(svg,"text",{x:4,y:bandY+14,class:"svg-small"},"期間");
  for(const {r,lane} of layout){const a=Math.max(r.start,view.start),b=Math.min(r.end,view.end),px=x(a),width=Math.max(.6,x(b)-px),yy=bandY+lane*17;if(lane>=6)continue;
-  add(plot,"rect",{"data-period-band":"true",x:px,y:yy,width,height:14,rx:4,fill:"#e4e4ee",stroke:"#738293","stroke-dasharray":"3 2"});if(width>21)add(plot,"text",{x:px+width/2,y:yy+10,"text-anchor":"middle",fill:"#536477","font-size":10},marks[r.rating]);for(const p of r.parts||[]){let l=Math.max(p.start,view.start),h=Math.min(p.end,view.end);if(h>l)add(plot,"rect",{x:x(l),y:yy+10,width:Math.max(.5,x(h)-x(l)),height:3,rx:1,fill:colors[p.rating]||"#738293"})}
+  add(plot,"rect",{"data-period-band":"true",x:px,y:yy,width,height:14,rx:4,fill:({good:"#dce9f1",normal:"#eae9dd",bad:"#f4ded6",unknown:"#e8e8e8",variable:"#e4e4ee"})[r.rating]||"#e4e4ee",stroke:"#738293","stroke-dasharray":"3 2"});if(width>21)add(plot,"text",{x:px+width/2,y:yy+10,"text-anchor":"middle",fill:"#536477","font-size":10},marks[r.rating]);for(const p of r.parts||[]){let l=Math.max(p.start,view.start),h=Math.min(p.end,view.end);if(h>l)add(plot,"rect",{x:x(l),y:yy+10,width:Math.max(.5,x(h)-x(l)),height:3,rx:1,fill:colors[p.rating]||"#738293"})}
  }
  if(selected!==null){const b=bins.find(b=>selected>=b.start&&selected<b.end);if(b){const px=x(selected);add(plot,"rect",{x:x(b.start),y:top,width:Math.max(1,x(b.end)-x(b.start)),height:axisY-top,fill:"#7296a8",opacity:.1});add(plot,"line",{x1:px,y1:top,x2:px,y2:axisY,stroke:"#344b5a","stroke-width":1.4,"stroke-dasharray":"3 3"});add(plot,"circle",{cx:px,cy:top+3,r:3,fill:"#344b5a"})}}
  $("rangeText").replaceChildren(document.createTextNode(formatRange(view.start,view.end)),Object.assign(document.createElement("small"),{textContent:spanLabel(span)}));
@@ -78,13 +78,13 @@ function updateDetail(bins,short,showWeather,rfs){
  $("clear").disabled=selected===null;
  const b=selected===null?null:bins.find(v=>selected>=v.start&&selected<v.end);
  $("drill").hidden=!b||short;
- if(!b){title.textContent="気になる日を見てみる";p.textContent="タップ、マウスカーソル、左右キーで記録を確認できます。";details.hidden=true;return}
+ if(!b){details.open=false;title.textContent="気になる日を見てみる";p.textContent="タップ、マウスカーソル、左右キーで記録を確認できます。";details.hidden=true;return}
  const row=(key,value)=>{dl.append(Object.assign(document.createElement("dt"),{textContent:key}),Object.assign(document.createElement("dd"),{textContent:value}))};
  title.textContent=short?date(b.rawStart,{year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"})+" 台":formatRange(b.start,b.end);
  p.textContent=(pinned?"選択中 · ":"")+(!b.rs.length?"この範囲に時点記録はありません。":Object.keys(b.counts).filter(k=>b.counts[k]).map(k=>marks[k]+" "+labels[k]+" "+b.counts[k]+"件").join("　"));
  if(showWeather){row(short?"気圧（架空）":"気圧範囲（架空）",b.mean===null?"未取得":short?b.mean.toFixed(1)+" hPa":b.min.toFixed(1)+"〜"+b.max.toFixed(1)+" hPa");if(!short&&b.mean!==null)row("平均",b.mean.toFixed(1)+" hPa");row("取得枠",b.covered+"/"+b.expected+" 時間");if(short){const w=weather.find(w=>w.at===b.rawStart);row("天気（架空）",w?.pressure===null||!w?"未取得":w.weather);for(const lag of [6,24]){const past=weather.find(w=>w.at===b.rawStart-lag*H);row(lag+"時間差",w&&Number.isFinite(w.pressure)&&Number.isFinite(past?.pressure)?(w.pressure-past.pressure>0?"+":"")+(w.pressure-past.pressure).toFixed(1)+" hPa":"比較不可")}}}
  const overlapping=rfs.filter(r=>r.start<b.end&&r.end>b.start);if(overlapping.length)row("期間の印象",overlapping.map(r=>marks[r.rating]+" "+(r.rating==="unknown"?"覚えていない":labels[r.rating])).join("・"));
- for(const r of b.rs){const li=document.createElement("li");li.textContent=date(r.at,{hour:"2-digit",minute:"2-digit"})+"　"+marks[r.rating]+" "+labels[r.rating]+(r.symptoms.length?" · "+r.symptoms.join("、"):" · 症状未回答")+(r.severity?" · 程度 "+["","軽い","中程度","強い"][r.severity]:"")+(r.factors?.length?" · 背景 "+r.factors.join("、"):"")+(r.absent?.length?" · なし "+r.absent.join("、"):"")+(r.memo?" · "+r.memo:"");list.append(li)}
+ for(const r of b.rs){const li=document.createElement("li");li.textContent=date(r.at,{hour:"2-digit",minute:"2-digit",hourCycle:"h23"})+"　"+marks[r.rating]+" "+labels[r.rating]+(r.symptoms.length?" · "+r.symptoms.join("、"):" · 症状未回答")+(r.severity?" · 程度 "+["","軽い","中程度","強い"][r.severity]:"")+(r.factors?.length?" · 背景 "+r.factors.join("、"):"")+(r.absent?.length?" · なし "+r.absent.join("、"):"")+(r.memo?" · "+r.memo:"");list.append(li)}
  for(const r of overlapping){const li=document.createElement("li");li.textContent="振り返り "+formatRange(r.start,r.end)+"　"+(r.rating==="unknown"?"覚えていない":labels[r.rating])+"（期間全体の印象）"+(r.memo?" · "+r.memo:"");for(const part of r.parts||[]){const p=document.createElement("div");p.textContent=formatRange(part.start,part.end)+"："+(part.rating==="unknown"?"覚えていない":labels[part.rating]);li.append(p)}list.append(li)}
  details.hidden=!list.children.length;
 }
@@ -107,7 +107,7 @@ $("zoom").oninput=()=>{const f=selected!==null&&pinned?(selected-view.start)/(vi
 $("drill").onclick=()=>{if(selected===null||!geometry||geometry.step===H)return;const b=makeBins(view.start,view.end,geometry.step).find(v=>selected>=v.start&&selected<v.end);if(!b)return;pinned=true;const span=Math.min(7*D,Math.max(D,b.rawEnd-b.rawStart)),center=(b.rawStart+b.rawEnd)/2;zoomAt(span,center,.5)};
 $("clear").onclick=()=>{selected=null;pinned=false;schedule()};$("bodyMode").onclick=()=>switchMode("body");$("weatherMode").onclick=()=>switchMode("weather");
 $("jumpDate").onchange=()=>{try{const day=$("jumpDate").value;if(!day)return;const stop=calendarStart(shiftDay(day,1),ZONE);selected=null;pinned=false;setView(stop-(view.end-view.start),stop)}catch{schedule()}};
-function switchMode(next){if(next===mode)return;views[mode]={...view};mode=next;useData(next==="body"?ordinary:sample);selected=null;pinned=false;const v=views[mode]||{start:END-7*D,end:END};setView(v.start,v.end)}
+function switchMode(next){if(next===mode)return;views[mode]={...view};mode=next;useData(next==="body"?ordinary:sample);selected=null;pinned=false;pointMap.clear();gesture=null;moved=false;svg.replaceChildren();$("selectionList").replaceChildren();$("selectionStats").replaceChildren();$("selectionText").textContent="";$("selectionTitle").textContent="気になる日を見てみる";$("recordsDetail").hidden=true;$("recordsDetail").open=false;$("tally").replaceChildren();const v=views[mode]||{start:END-7*D,end:END};setView(v.start,v.end)}
 function useData(next){data=next;({start:START,end:END,zone:ZONE,records,weather,reflections}=data)}
 const observer=new ResizeObserver(schedule);observer.observe(svg.parentElement);schedule();
 return {setRecords(pointRows,periodRows){if(pointRows===lastPoints&&periodRows===lastPeriods)return;lastPoints=pointRows;lastPeriods=periodRows;const old=ordinary;ordinary=ordinaryInputs(pointRows,periodRows);if(mode==="body"){const atLatest=Math.abs(view.end-old.end)<1,span=view.end-view.start;useData(ordinary);setView(atLatest?END-span:view.start,atLatest?END:view.end)}},showRecords(){switchMode("body");const newEnd=calendarShift(Date.now(),1,ordinary.zone);if(newEnd!==ordinary.end){const span=view.end-view.start,atLatest=view.end===ordinary.end;ordinary=ordinaryInputs(lastPoints||[],lastPeriods||[]);useData(ordinary);setView(atLatest?END-span:view.start,atLatest?END:view.end)}schedule()},destroy(){observer.disconnect();if(frame)cancelAnimationFrame(frame);root.replaceChildren()}};
