@@ -1,17 +1,18 @@
 // Read-only timeline inputs. The ordinary adapter has no weather argument.
-import {localDate,dayNumber,shiftDay,canonicalZone} from "../evaluation/reflection-model.mjs";
+import {dayNumber,shiftDay,canonicalZone} from "../evaluation/reflection-model.mjs";
 import {ratingOf} from "./timeline.mjs";
 export const H=3600000,D=24*H,MAX=365*D,MIN=D;
-const dates=new Map();
+const dates=new Map(),formatters=new Map();
+function civil(t,zone){let fmt=formatters.get(zone);if(!fmt){fmt=new Intl.DateTimeFormat("en-CA",{timeZone:zone,calendar:"gregory",numberingSystem:"latn",year:"numeric",month:"2-digit",day:"2-digit"});if(formatters.size>=64)formatters.clear();formatters.set(zone,fmt)}const p=Object.fromEntries(fmt.formatToParts(t).map(p=>[p.type,p.value]));return p.year+"-"+p.month+"-"+p.day}
 export function calendarStart(day,zone){
  zone=canonicalZone(zone);const key=zone+"|"+day;if(dates.has(key))return dates.get(key);
  const utc=dayNumber(day)*D;let lo=utc-36*H,hi=utc+36*H;
- while(hi-lo>1){const mid=Math.floor((lo+hi)/2);if(localDate(mid,zone)<day)lo=mid;else hi=mid}
- if(localDate(hi,zone)!==day)throw Error("存在しない暦日");
+ while(hi-lo>1){const mid=Math.floor((lo+hi)/2);if(civil(mid,zone)<day)lo=mid;else hi=mid}
+ if(civil(hi,zone)!==day)throw Error("存在しない暦日");
  if(dates.size>=2048)dates.clear();dates.set(key,hi);return hi;
 }
-export const calendarFloor=(t,zone)=>calendarStart(localDate(Math.floor(t),zone),zone);
-export function calendarShift(t,days,zone){return calendarStart(shiftDay(localDate(Math.floor(t),zone),days),zone)}
+export const calendarFloor=(t,zone)=>calendarStart(civil(Math.floor(t),zone),zone);
+export function calendarShift(t,days,zone){return calendarStart(shiftDay(civil(Math.floor(t),zone),days),zone)}
 export function ordinaryInputs(pointRows,periodRows,{now=Date.now(),zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC"}={}){
  zone=canonicalZone(zone);const end=calendarShift(now,1,zone);let outsideZone=0,invalid=0;
  const records=[];for(const r of pointRows){const at=Date.parse(r.observed_at);if(!Number.isFinite(at)||at>=end){invalid++;continue}try{calendarFloor(at,zone)}catch{invalid++;continue}const c=r.condition||{};records.push({at,rating:ratingOf(r),symptoms:[...(c.symptoms||[])],severity:c.severity??null,factors:[...(c.factors||[])],absent:[...(c.factors_absent||[])],memo:c.memo||"",zone:r.time_zone||null})}
