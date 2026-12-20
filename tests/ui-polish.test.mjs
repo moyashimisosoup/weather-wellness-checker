@@ -66,3 +66,12 @@ test("weather sample labels both panels and the pressure trend", async () => {
   assert.match(src, /legendPressure/);
   assert.match(src, /その時間の気圧と体調を並べて見られます/);
 });
+
+test("muse linkage shortest path is guided in three steps", async () => {
+  const [html, app] = await Promise.all([read("index.html"), read("src/app.mjs")]);
+  assert.match(html, /Museに体調を伝える/);
+  assert.match(html, /id="aiCopyPrompt"/);
+  assert.match(html, /id="aiSampleReflection"/);
+  assert.match(app, /Museへの頼み文|気象病チェッカー用の記録案をJSONだけで/);
+  assert.match(app, /答えていない症状は推測せず空配列/);
+});
