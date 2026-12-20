@@ -56,3 +56,13 @@ test("analysis first view is explorer plus one detail fold", async () => {
   assert.match(html, /id="analysisMore"><summary>くわしく見る（集計・従来グラフ・見本）<\/summary><details class="panel" id="legacyBodyCharts">/);
   assert.ok(html.indexOf('id="analysisExplorerCard"') < html.indexOf('id="analysisMore"'));
 });
+
+test("weather sample labels both panels and the pressure trend", async () => {
+  const src = await read("src/analysis-explorer.mjs");
+  assert.match(src, /上の段が気圧、下の段が体調/);
+  assert.match(src, /気圧（架空見本）/);
+  assert.match(src, /体調（架空見本）/);
+  assert.match(src, /下がり気味 ↓/);
+  assert.match(src, /legendPressure/);
+  assert.match(src, /その時間の気圧と体調を並べて見られます/);
+});
