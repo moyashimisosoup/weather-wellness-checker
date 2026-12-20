@@ -90,3 +90,11 @@ test("trend talk copy shares counts only", async () => {
   assert.match(app, /因果関係は断定せず、傾向をやさしく話してください/);
   assert.match(app, /overall_automatic_counts/);
 });
+
+test("auto apply import is opt-in and keeps duplicate prevention", async () => {
+  const [html, app] = await Promise.all([read("index.html"), read("src/app.mjs")]);
+  assert.match(html, /id="autoApplyToggle">取り込みリンクを自動で保存する/);
+  assert.doesNotMatch(html, /id="autoApplyToggle" checked/);
+  assert.match(app, /wwc-auto-apply:/);
+  assert.match(app, /autoApplyOn\(\)&&draft&&!aiCompleted/);
+});
