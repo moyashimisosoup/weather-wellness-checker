@@ -9,10 +9,10 @@ const range=(s,e)=>s===e?s:s+"〜"+e;
 export function createRecallUI({getState,commit,now=()=>Date.now()}){
  const dlg=$("recallDialog"),body=$("recallBody"),invite=$("recallInvite"),history=$("recallHistory"),chart=$("recallChart");
  const prefKey="wwc-recall-pref:"+new URL(".",location.href).pathname;
- let pref={zone:null,snooze:null},draft=null,step="period",working=false,offered=false,chartDays=30,chartEnd=null;
- try{const p=JSON.parse(localStorage.getItem(prefKey)||"null");if(p&&typeof p.zone==="string"&&(p.snooze===null||/^\d{4}-\d{2}-\d{2}$/.test(p.snooze)))pref={zone:p.zone,snooze:p.snooze}}catch{}
+ let pref={zone:null,snooze:null,invite:true},draft=null,step="period",working=false,offered=false,chartDays=30,chartEnd=null;
+ try{const p=JSON.parse(localStorage.getItem(prefKey)||"null");if(p&&(p.zone===null||typeof p.zone==="string")&&(p.snooze===null||/^\d{4}-\d{2}-\d{2}$/.test(p.snooze)))pref={zone:p.zone,snooze:p.snooze,invite:p.invite!==false}}catch{}
  function setPref(p){pref=p;try{localStorage.setItem(prefKey,JSON.stringify(pref))}catch{}}
- function clearPrefs(){pref={zone:null,snooze:null};try{localStorage.removeItem(prefKey)}catch{}draft=null;offered=false;chartEnd=null;if(dlg.open)dlg.close();refresh()}
+ function clearPrefs(){pref={zone:null,snooze:null,invite:true};try{localStorage.removeItem(prefKey)}catch{}draft=null;offered=false;chartEnd=null;if(dlg.open)dlg.close();refresh()}
  const today=()=>localDate(now(),zone()),state=()=>getState();
  function btn(label,fn,{primary=false,disabled=false}={}){const b=node("button",label,primary?"primary":"");b.type="button";b.disabled=working||disabled;b.onclick=fn;return b}
  function actions(...items){const a=node("div",undefined,"recall-actions");a.append(...items);body.append(a)}
@@ -72,7 +72,7 @@ export function createRecallUI({getState,commit,now=()=>Date.now()}){
  function offerAfterSave(){offered=true;refresh()}
  function refresh(){
   const s=state(),c=s.content;invite.replaceChildren();invite.hidden=true;
-  if(offered&&!s.blocked&&!s.busy&&!working&&!draft){try{const o=candidate();if(o.kind==="offer"){invite.hidden=false;invite.append(node("p","少し振り返ってみる？","fieldnote"),btn("振り返る",()=>begin(o.period_start_date,o.period_end_date)),btn("今回は振り返らない",()=>{setPref({zone:zone(),snooze:snoozeUntilDate(today())});offered=false;refresh()}))}}catch{}}
+  if(offered&&pref.invite!==false&&!s.blocked&&!s.busy&&!working&&!draft){try{const o=candidate();if(o.kind==="offer"){invite.hidden=false;invite.append(node("p","少し振り返ってみる？","fieldnote"),btn("振り返る",()=>begin(o.period_start_date,o.period_end_date)),btn("今回は振り返らない",()=>{setPref({...pref,zone:zone(),snooze:snoozeUntilDate(today())});offered=false;refresh()}))}}catch{}}
   $("openRecall").disabled=s.blocked||s.busy||working;$("openRecall").textContent=draft?"途中の振り返りを開く":"期間を選んで振り返る";
   history.replaceChildren();history.hidden=!c.reflections.length;
   if(c.reflections.length){history.append(node("h3","振り返り "+c.reflections.length+"件"));for(const r of [...c.reflections].sort((a,b)=>b.period_end_date.localeCompare(a.period_end_date))){const a=node("article",undefined,"recall-record");a.append(node("strong",range(r.period_start_date,r.period_end_date)),node("p",marks[r.overall_impression]+" "+IMPRESSIONS[r.overall_impression]+"（期間の印象）"),node("small","記録した日："+localDate(Date.parse(r.created_at),r.time_zone)));for(const p of r.parts)a.append(node("p",range(p.start_date,p.end_date)+"："+IMPRESSIONS[p.impression],"fieldnote"));if(r.memo)a.append(node("p",r.memo));const row=node("div",undefined,"recall-actions");row.append(btn("振り返りを編集",()=>begin(r.period_start_date,r.period_end_date,r),{disabled:s.blocked||s.busy}),btn("振り返りを削除",async()=>{if(!canOpen()||!confirm("この振り返りを削除しますか？"))return;try{await commit(c.reflections.filter(x=>x.reflection_id!==r.reflection_id));if(draft?.id===r.reflection_id)draft=null;refresh()}catch(e){alert(e.message)}},{disabled:s.blocked||s.busy}));a.append(row);history.append(a)}}
@@ -85,5 +85,6 @@ export function createRecallUI({getState,commit,now=()=>Date.now()}){
   }catch(e){chart.append(node("p","期間を表示できません："+e.message))}}
  }
  $("openRecall").onclick=openManual;$("closeRecall").onclick=()=>{if(!working)pause()};dlg.addEventListener("cancel",e=>{e.preventDefault();if(!working)pause()});
+ const toggle=$("recallInviteToggle");if(toggle){toggle.checked=pref.invite!==false;toggle.onchange=()=>{setPref({...pref,invite:toggle.checked});if(!toggle.checked)offered=false;refresh()}}
  return {refresh,offerAfterSave,clearPrefs};
 }

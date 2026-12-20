@@ -269,3 +269,9 @@ nav [aria-current=page]{background:#E1EDF3;color:#234C69}
 
 /* Recall is a separate period impression, never a daily point. */
 .recall-invite{padding:12px;margin:10px 0}.recall-invite button{min-height:44px;margin:4px 0}.recall-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.recall-actions>*{flex:1 1 120px;min-width:0}.recall-actions button{min-height:44px;white-space:normal}.recall-actions input[type=date]{width:auto;max-width:100%}.recall-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.recall-choices button{min-height:60px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:normal}.recall-choices strong{font-size:23px}.recall-choices button[aria-pressed=true]{border-color:#507c9d;background:#dce9f2}.recall-record{background:#fffefa;border:1px solid #cbd7dc;border-radius:16px;margin:8px 0;padding:12px;overflow-wrap:anywhere}.recall-record p{margin:6px 0}.recall-lanes{overflow:hidden;padding:5px 0}.recall-lane{position:relative;height:36px;background:#f3f5f4;border-bottom:1px solid #cbd7dc}.recall-band,.recall-part{position:absolute;box-sizing:border-box;border:1px dashed #526775;border-radius:5px;overflow:hidden;text-align:center;color:#233f55}.recall-band{top:3px;height:25px;font-size:13px;line-height:22px}.recall-part{bottom:2px;height:5px}.recall-good{background:#d5e6f1}.recall-normal{background:#ebe9dc}.recall-bad{background:#f6ddd6}.recall-variable{background:#e6e1ef}.recall-unknown{background:#e8e8e8}#recallDialog input[type=date],#recallDialog textarea{max-width:100%;width:100%;box-sizing:border-box}#recallStatus{overflow-wrap:anywhere}
+
+/* Muse polish 2026-12-20: thumb-reachable save, readable chart labels. */
+#record #save:not(:disabled){position:sticky;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:5}
+.chart-label{font-size:11px}
+#aiExpiry{margin:6px 0 0}
+#recallInviteToggle{width:20px;min-height:20px;flex:none}
