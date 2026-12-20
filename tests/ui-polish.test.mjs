@@ -40,3 +40,13 @@ test("enabled save stays in thumb reach on short screens", async () => {
   assert.match(css, /#record #save:not\(:disabled\)\{position:sticky;bottom:calc\(76px/);
   assert.match(css, /\.chart-label\{font-size:11px\}/);
 });
+
+test("reflection draft import is connected with receipt duplicate prevention", async () => {
+  const [html, app, sw] = await Promise.all([read("index.html"), read("src/app.mjs"), read("sw.js")]);
+  assert.match(html, /wwc\.reflection-draft/);
+  assert.match(app, /prepareReflectionDraft/);
+  assert.match(app, /confirmReflectionDraft\(draft,content\(\),\{revision:uiRevision,now:Date\.now\(\),receiptKeys:receipts\.map/);
+  assert.match(app, /日々の記録とは別に保存され、日別には複製されません/);
+  assert.match(sw, /evaluation\/reflection-draft\.mjs/);
+  assert.match(sw, /CACHE_VERSION="20"/);
+});
