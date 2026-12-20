@@ -83,7 +83,7 @@ function clearAIPreview(){previewGeneration++;draft=null;aiCompleted=false;$("ai
 for(const id of ["aiRaw","aiRegion"])$(id).addEventListener("input",clearAIPreview);
 function setAIMode(on){$("settingsDialog").classList.toggle("ai-mode",on);$("settingsTitle").textContent=on?"AIから取り込む":"設定"}
 $("openAI").onclick=()=>{if(busy)return;setAIMode(true);aiCompleted=false;$("aiResult").textContent="";storeUI();$("aiDetail").open=true;$("settingsDialog").showModal();$("settingsDialog").scrollTop=0;(persistent?$("aiFile"):$("aiEnableStorage")).focus({preventScroll:true})};
-$("aiEnableStorage").onclick=async()=>{await $("enableStorage").onclick();$("aiStorageMessage").textContent=$("storageStatus").textContent;storeUI()};
+$("aiEnableStorage").onclick=async()=>{await $("enableStorage").onclick();$("aiStorageMessage").textContent=$("storageStatus").textContent;storeUI();if(persistent&&$("aiRaw").value.trim())await $("aiPrepare").onclick()};
 $("aiBack").onclick=()=>{if(busy)return;clearAIPreview();$("settingsDialog").scrollTop=0;$("aiRaw").focus({preventScroll:true})};
 $("aiAnother").onclick=()=>{if(busy)return;clearAIPreview();$("aiRaw").value="";$("aiFile").value="";storeUI();$("aiFile").focus()};
 $("aiFinish").onclick=()=>{$("closeSettings").click()};
@@ -133,4 +133,18 @@ $("recordTrendPeriod").onchange=()=>renderRecordTrend($("recordTrend"),records,N
 renderWeatherPreview($("weatherPreviewChart"),Number($("weatherPreviewPeriod").value));
 const explorer=createAnalysisExplorer($("analysisExplorer"));$("analysisExplorer").addEventListener("wwc-record-request",()=>tab("record"));
 const recallUI=createRecallUI({getState:()=>({content:content(),persistent,version:storageVersion,blocked:storageBlocked||initializing,busy}),commit:async next=>{await change({...content(),reflections:next},{allowMigration:true});render()}});
-initialize();
+
+async function importFromLink(){
+ const m=location.hash.match(/^#draft=([A-Za-z0-9_-]+)$/);if(!m)return;
+ history.replaceState(null,"",location.pathname+location.search);
+ try{
+  const b64=m[1].replace(/-/g,"+").replace(/_/g,"/");const bin=atob(b64+"=".repeat((4-b64.length%4)%4));
+  const raw=new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)));
+  if(raw.length>65536)throw Error("too large");
+  JSON.parse(raw);
+  $("openAI").click();$("aiRaw").value=raw;storeUI();
+  if(persistent){$("aiFileStatus").textContent="リンクから記録案を受け取りました。内容を確認してください。";await $("aiPrepare").onclick()}
+  else $("aiStorageMessage").textContent="リンクから記録案を受け取りました。保存の準備をすると確認画面へ進みます。";
+ }catch{$("openAI").click();$("aiFileStatus").textContent="リンクの記録案を読み取れませんでした。貼り付けで取り込んでください。";storeUI()}
+}
+initialize().then(importFromLink);
