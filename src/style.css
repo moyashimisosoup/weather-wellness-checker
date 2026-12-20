@@ -275,3 +275,5 @@ nav [aria-current=page]{background:#E1EDF3;color:#234C69}
 .chart-label{font-size:11px}
 #aiExpiry{margin:6px 0 0}
 #recallInviteToggle{width:20px;min-height:20px;flex:none}
+
+.ai-steps{margin:8px 0;padding-left:22px;line-height:1.7}
