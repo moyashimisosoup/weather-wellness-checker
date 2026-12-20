@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+const read = p => readFile(new URL("../"+p, import.meta.url), "utf8");
+
+test("explorer axis and legend stay readable, gesture hint is always visible", async () => {
+  const src = await read("src/analysis-explorer.mjs");
+  assert.match(src, /\.svg-label\{font-size:11px/);
+  assert.match(src, /\.svg-small\{font-size:11px/);
+  assert.match(src, /\.legend\{[^}]*font-size:13px;font-weight:600/);
+  assert.match(src, /ドラッグで移動・2本指で伸縮・タップで固定/);
+  assert.doesNotMatch(src, /font-size:(9|10)px/);
+});
+
+test("explorer empty state offers a quiet route back to recording", async () => {
+  const [explorer, app] = await Promise.all([read("src/analysis-explorer.mjs"), read("src/app.mjs")]);
+  assert.match(explorer, /この期間の記録はまだありません。 <button id=\\"emptyRecord\\"/);
+  assert.match(explorer, /wwc-record-request/);
+  assert.match(app, /addEventListener\("wwc-record-request",\(\)=>tab\("record"\)\)/);
+});
+
+test("AI review shows the confirmation window without pressure", async () => {
+  const [html, app] = await Promise.all([read("index.html"), read("src/app.mjs")]);
+  assert.match(html, /id="aiExpiry"/);
+  assert.match(app, /ゆっくり確認して大丈夫です。あと約/);
+  assert.match(app, /\$\("aiExpiry"\)\.textContent=""/);
+});
+
+test("recall invitation can be turned off and stays device-local", async () => {
+  const [html, recall] = await Promise.all([read("index.html"), read("src/recall-ui.mjs")]);
+  assert.match(html, /id="recallInviteToggle" checked/);
+  assert.match(html, /オフでも、履歴から自分で期間を選んで振り返れます/);
+  assert.match(recall, /invite:p\.invite!==false/);
+  assert.match(recall, /offered&&pref\.invite!==false/);
+  assert.match(recall, /localStorage\.setItem\(prefKey/);
+});
+
+test("enabled save stays in thumb reach on short screens", async () => {
+  const css = await read("src/style.css");
+  assert.match(css, /#record #save:not\(:disabled\)\{position:sticky;bottom:calc\(76px/);
+  assert.match(css, /\.chart-label\{font-size:11px\}/);
+});
