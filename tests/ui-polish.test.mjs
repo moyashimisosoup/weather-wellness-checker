@@ -75,3 +75,11 @@ test("muse linkage shortest path is guided in three steps", async () => {
   assert.match(app, /Museへの頼み文|気象病チェッカー用の記録案をJSONだけで/);
   assert.match(app, /答えていない症状は推測せず空配列/);
 });
+
+test("auto import link opens review without server transfer", async () => {
+  const app = await read("src/app.mjs");
+  assert.match(app, /#draft=\(\[A-Za-z0-9_-\]\+\)/);
+  assert.match(app, /history\.replaceState/);
+  assert.match(app, /リンクから記録案を受け取りました/);
+  assert.match(app, /initialize\(\)\.then\(importFromLink\)/);
+});
