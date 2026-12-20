@@ -50,3 +50,9 @@ test("reflection draft import is connected with receipt duplicate prevention", a
   assert.match(sw, /evaluation\/reflection-draft\.mjs/);
   assert.match(sw, /CACHE_VERSION="20"/);
 });
+
+test("analysis first view is explorer plus one detail fold", async () => {
+  const html = await read("index.html");
+  assert.match(html, /id="analysisMore"><summary>くわしく見る（集計・従来グラフ・見本）<\/summary><details class="panel" id="legacyBodyCharts">/);
+  assert.ok(html.indexOf('id="analysisExplorerCard"') < html.indexOf('id="analysisMore"'));
+});
