@@ -83,3 +83,10 @@ test("auto import link opens review without server transfer", async () => {
   assert.match(app, /リンクから記録案を受け取りました/);
   assert.match(app, /initialize\(\)\.then\(importFromLink\)/);
 });
+
+test("trend talk copy shares counts only", async () => {
+  const [html, app] = await Promise.all([read("index.html"), read("src/app.mjs")]);
+  assert.match(html, /Museに傾向を話してもらう/);
+  assert.match(app, /因果関係は断定せず、傾向をやさしく話してください/);
+  assert.match(app, /overall_automatic_counts/);
+});
